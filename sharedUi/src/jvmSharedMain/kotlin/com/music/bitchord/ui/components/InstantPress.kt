@@ -63,7 +63,10 @@ fun Modifier.instantPressClickable(
     // Read in draw only: a frame of the spring redraws the card, never recomposes it.
     val scaleAnim = animateFloatAsState(
         targetValue = if (pressed && enabled) pressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+        animationSpec = spring(
+            dampingRatio = if (pressed) 0.88f else 0.78f,
+            stiffness = if (pressed) 680f else 480f,
+        ),
         label = "instantPressScale",
     )
     val dimAnim = animateFloatAsState(
@@ -144,7 +147,7 @@ fun Modifier.instantPressClickable(
 }
 
 /** How far a touched card sinks. */
-private const val INSTANT_PRESS_SCALE = 0.95f
+private const val INSTANT_PRESS_SCALE = 0.965f
 
 /** How dark a touched card goes at full press. */
-private const val INSTANT_PRESS_DIM = 0.18f
+private const val INSTANT_PRESS_DIM = 0.10f

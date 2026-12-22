@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.data.YtMusicRepository
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -56,6 +58,11 @@ fun libraryLinks(): List<LibraryLink> {
         badgeColor = badgeColor,
     )
     return listOfNotNull(
+        link(
+            stringResource(R.string.auto_liked),
+            stringResource(R.string.library),
+            YtMusicRepository.LIKED_MUSIC,
+        ),
         link(
             stringResource(R.string.downloads),
             stringResource(R.string.downloaded_songs),
@@ -126,6 +133,7 @@ fun libraryDeviceItems(downloadedReleases: List<SavedCollection>): List<ShelfIte
  * one of the folders.
  */
 fun deviceFolderIcon(browseId: String): ImageVector? = when (browseId) {
+    YtMusicRepository.LIKED_MUSIC -> Icons.Rounded.Favorite
     "local:downloads" -> Icons.Rounded.Download
     "local:all" -> Icons.Rounded.Folder
     CACHE_FOLDER_BROWSE_ID -> Icons.Rounded.Storage
@@ -169,6 +177,7 @@ fun LibraryReplayEntry(
 
 /** Badge square tint for each device folder row in the Library card. */
 fun deviceFolderBadgeColor(browseId: String): Color = when (browseId) {
+    YtMusicRepository.LIKED_MUSIC -> Color(0xFFFA2D48)
     "local:downloads" -> Color(0xFF9D6BFF)
     "local:all" -> Color(0xFF3B82F6)
     CACHE_FOLDER_BROWSE_ID -> Color(0xFFF59E0B)

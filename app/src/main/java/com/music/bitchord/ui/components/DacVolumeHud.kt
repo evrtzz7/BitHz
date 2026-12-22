@@ -9,6 +9,8 @@
  */
 package com.music.bitchord.ui.components
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -257,18 +259,28 @@ fun DacVolumeHud(hazeState: HazeState) {
                     .shadow(10.dp, RoundedCornerShape(percent = 50), clip = false)
                     .clip(RoundedCornerShape(percent = 50))
                     .then(
-                        if (reduceBlur) {
-                            Modifier.background(Color(0xFF1C1C1E).copy(alpha = 0.82f))
-                        } else {
-                            // A light frost, as iOS draws it: the page shows
-                            // through, blurred and only slightly darkened.
-                            Modifier.optimizedHazeEffect(
-                                state = hazeState,
-                                style = HazeMaterials.ultraThin(Color(0xFF1C1C1E)),
-                            )
+                        run {
+                            val isDarkHud = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+                            val hudBase = if (isDarkHud) Color(0xFF1C1C1E) else Color(0xFFF3F3F9)
+                            if (reduceBlur) {
+                                Modifier.background(hudBase.copy(alpha = if (isDarkHud) 0.86f else 0.92f))
+                            } else {
+                                Modifier.optimizedHazeEffect(
+                                    state = hazeState,
+                                    style = HazeMaterials.ultraThin(hudBase),
+                                )
+                            }
                         },
                     )
-                    .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(percent = 50))
+                    .border(
+                        0.5.dp,
+                        if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+                            Color.White.copy(alpha = 0.12f)
+                        } else {
+                            Color(0xFF0E0E14).copy(alpha = 0.12f)
+                        },
+                        RoundedCornerShape(percent = 50),
+                    )
                     .pointerInput(Unit) {
                         var start = 0f
                         var travelled = 0f

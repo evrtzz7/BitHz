@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.luminance
 import com.music.bitchord.R
 
 import androidx.compose.foundation.background
@@ -386,13 +387,22 @@ fun MiniPlayer(
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
     val shape = remember { RoundedCornerShape(22.dp) }
-    val mpPrismBorder = remember {
+    val isLightMini = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val mpPrismBorder = remember(isLightMini) {
         Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.22f),
-                Color(0xFF9D6BFF).copy(alpha = 0.26f),
-                Color(0xFF6B3FD9).copy(alpha = 0.12f),
-            ),
+            colors = if (isLightMini) {
+                listOf(
+                    Color(0xFF0E0E14).copy(alpha = 0.12f),
+                    Color(0xFF6B3FD6).copy(alpha = 0.20f),
+                    Color(0xFF0E0E14).copy(alpha = 0.08f),
+                )
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.22f),
+                    Color(0xFF9D6BFF).copy(alpha = 0.26f),
+                    Color(0xFF6B3FD9).copy(alpha = 0.12f),
+                )
+            },
         )
     }
     Box(

@@ -3131,15 +3131,19 @@ private fun BitChordApp(
                                 val navEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
                                 val popToTab = initial !is AppDestination.Tab && target is AppDestination.Tab
                                 if (popToTab) {
-                                    (fadeIn(tween(220, easing = navEasing)) +
-                                        slideInHorizontally(tween(260, easing = navEasing)) { -it / 8 }) togetherWith
-                                        (fadeOut(tween(190, easing = navEasing)) +
-                                            slideOutHorizontally(tween(240, easing = navEasing)) { it / 4 })
+                                    ((fadeIn(tween(200, easing = navEasing)) +
+                                        slideInHorizontally(tween(240, easing = navEasing)) { -it / 7 }) togetherWith
+                                        (fadeOut(tween(170, easing = navEasing)) +
+                                            slideOutHorizontally(tween(220, easing = navEasing)) { it / 4 })).apply {
+                                        targetContentZIndex = 0f
+                                    }
                                 } else {
-                                    (fadeIn(tween(240, easing = navEasing)) +
-                                        slideInHorizontally(tween(280, easing = navEasing)) { it / 4 }) togetherWith
-                                        (fadeOut(tween(180, easing = navEasing)) +
-                                            slideOutHorizontally(tween(240, easing = navEasing)) { -it / 8 })
+                                    ((fadeIn(tween(210, easing = navEasing)) +
+                                        slideInHorizontally(tween(250, easing = navEasing)) { it / 4 }) togetherWith
+                                        (fadeOut(tween(160, easing = navEasing)) +
+                                            slideOutHorizontally(tween(220, easing = navEasing)) { -it / 7 })).apply {
+                                        targetContentZIndex = 1f
+                                    }
                                 }
                             }
                         },

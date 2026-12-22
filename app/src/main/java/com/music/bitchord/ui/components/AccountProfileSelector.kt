@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -69,7 +73,7 @@ fun AccountProfileSelector(
     LaunchedEffect(Unit) {
         popProgress.animateTo(
             targetValue = 1f,
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f),
+            animationSpec = spring(dampingRatio = 0.82f, stiffness = 540f),
         )
     }
     val shape = MaterialTheme.shapes.extraLarge
@@ -78,11 +82,13 @@ fun AccountProfileSelector(
     val cardColor = if (dark) Color(0xFF1C1C1E) else MaterialTheme.colorScheme.surfaceContainerHigh
     val borderColor = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
 
+    val scrimInteraction = remember { MutableInteractionSource() }
+    val cardInteraction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = .34f))
-            .clickable(onClick = onDismiss),
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.34f * popProgress.value.coerceIn(0f, 1f)))
+            .clickable(interactionSource = scrimInteraction, indication = null, onClick = onDismiss),
         horizontalAlignment = Alignment.End,
     ) {
         Surface(
@@ -94,8 +100,9 @@ fun AccountProfileSelector(
                 .widthIn(max = 264.dp)
                 .fillMaxWidth()
                 .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
                     val p = popProgress.value
-                    val s = 0.84f + 0.16f * p
+                    val s = 0.88f + 0.12f * p
                     scaleX = s
                     scaleY = s
                     alpha = p.coerceIn(0f, 1f)
@@ -103,55 +110,49 @@ fun AccountProfileSelector(
                 }
                 .clip(shape)
                 .border(0.75.dp, borderColor, shape)
-                .clickable(onClick = {}),
+                .clickable(interactionSource = cardInteraction, indication = null, onClick = {}),
         ) {
-            LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
+            val totalProfiles = accounts.sumOf { it.profiles.size }
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 8.dp),
+            ) {
                 accounts.forEach { account ->
-                    items(account.profiles.size) { index ->
-                        val profile = account.profiles[index]
+                    account.profiles.forEach { profile ->
                         ProfileRow(
                             profile = profile,
                             selected = account.accountId == activeAccountId && profile.profileId == activeProfileId,
-                            showCheck = accounts.sumOf { it.profiles.size } > 1,
+                            showCheck = totalProfiles > 1,
                             onClick = { onSelect(account, profile); onDismiss() },
                         )
                     }
                 }
-                item {
-                    HorizontalDivider(
-                        color = borderColor,
-                        thickness = 0.5.dp,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
-                }
-                item {
-                    SelectorAction(
-                        icon = SfIcons.AddAccount,
-                        label = stringResource(R.string.add_account),
-                        onClick = onAddAccount,
-                    )
-                }
-                item {
-                    SelectorAction(
-                        icon = if (isDarkTheme) SfIcons.Brightness else SfIcons.SleepTimer,
-                        label = stringResource(if (isDarkTheme) R.string.light else R.string.dark),
-                        onClick = onToggleTheme,
-                    )
-                }
-                item {
-                    SelectorAction(
-                        icon = SfIcons.Sliders,
-                        label = stringResource(R.string.equalizer),
-                        onClick = onOpenEqualizer,
-                    )
-                }
-                item {
-                    SelectorAction(
-                        icon = SfIcons.Settings,
-                        label = stringResource(R.string.settings),
-                        onClick = onOpenSettings,
-                    )
-                }
+                HorizontalDivider(
+                    color = borderColor,
+                    thickness = 0.5.dp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+                SelectorAction(
+                    icon = SfIcons.AddAccount,
+                    label = stringResource(R.string.add_account),
+                    onClick = onAddAccount,
+                )
+                SelectorAction(
+                    icon = if (isDarkTheme) SfIcons.Brightness else SfIcons.SleepTimer,
+                    label = stringResource(if (isDarkTheme) R.string.light else R.string.dark),
+                    onClick = onToggleTheme,
+                )
+                SelectorAction(
+                    icon = SfIcons.Sliders,
+                    label = stringResource(R.string.equalizer),
+                    onClick = onOpenEqualizer,
+                )
+                SelectorAction(
+                    icon = SfIcons.Settings,
+                    label = stringResource(R.string.settings),
+                    onClick = onOpenSettings,
+                )
             }
         }
     }

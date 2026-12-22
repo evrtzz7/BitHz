@@ -56,6 +56,11 @@ private val DarkColors = darkColorScheme(
     onSurface = BitHzTextPrimary,
     surfaceVariant = BitHzSurfaceElevated,
     onSurfaceVariant = BitHzTextSecondary,
+    surfaceContainerLowest = BitHzObsidian,
+    surfaceContainerLow = Color(0xFF0C0C12),
+    surfaceContainer = BitHzSurface,
+    surfaceContainerHigh = Color(0xFF1C1C26),
+    surfaceContainerHighest = Color(0xFF242432),
     outline = BitHzHairline,
     outlineVariant = BitHzHairlineSubtle,
 )
@@ -73,7 +78,13 @@ private val LightColors = lightColorScheme(
     onSurface = Color(0xFF0E0E14),
     surfaceVariant = Color(0xFFEEEEF6),
     onSurfaceVariant = Color(0xFF5A5A6E),
-    outline = Color(0xFF0E0E14).copy(alpha = 0.08f),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF3F3F9),
+    surfaceContainer = Color(0xFFEEEEF6),
+    surfaceContainerHigh = Color(0xFFE7E7F2),
+    surfaceContainerHighest = Color(0xFFDFDFEC),
+    outline = Color(0xFF0E0E14).copy(alpha = 0.12f),
+    outlineVariant = Color(0xFF0E0E14).copy(alpha = 0.08f),
 )
 
 val SFProDisplay = FontFamily(

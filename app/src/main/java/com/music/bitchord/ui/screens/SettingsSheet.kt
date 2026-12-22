@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.graphics.luminance
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.wear.WatchInstaller
@@ -2591,9 +2592,20 @@ internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
 internal val ICON_GAP = 14.dp
 
-private val ObsidianCardBg = Color(0xFF1C1C1E)
-private val ObsidianCardBorder = Color.Transparent
-private val ObsidianDivider = Color(0xFF2C2C2E)
+@Composable
+private fun settingsCardBg(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF1C1C1E)
+    else MaterialTheme.colorScheme.surface
+
+@Composable
+private fun settingsCardBorder(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.Transparent
+    else MaterialTheme.colorScheme.outlineVariant
+
+@Composable
+private fun settingsDividerColor(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF2C2C2E)
+    else MaterialTheme.colorScheme.outlineVariant
 
 private val BadgeViolet = Color(0xFF8B5CF6)
 private val BadgeBlue = Color(0xFF3B82F6)
@@ -2759,7 +2771,7 @@ internal fun SettingsPageTitle(text: String) {
         Text(
             text = "BITHZ",
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFF9D6BFF),
+            color = MaterialTheme.colorScheme.primary,
             letterSpacing = 1.6.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -2806,8 +2818,8 @@ internal fun SettingsGroup(
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
             .clip(GroupShape)
-            .background(ObsidianCardBg)
-            .border(width = 0.75.dp, color = ObsidianCardBorder, shape = GroupShape),
+            .background(settingsCardBg())
+            .border(width = 0.75.dp, color = settingsCardBorder(), shape = GroupShape),
     ) {
         content()
     }
@@ -2830,7 +2842,7 @@ internal fun RowDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = TEXT_INSET),
         thickness = 0.5.dp,
-        color = ObsidianDivider,
+        color = settingsDividerColor(),
     )
 }
 

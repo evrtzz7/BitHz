@@ -31,7 +31,7 @@ fun Modifier.enterReveal(delayMs: Int = 0, rise: Dp = 14.dp): Modifier {
     val progress by visibility.transition.animateFloat(
         transitionSpec = {
             if (targetState == EnterExitState.Visible) {
-                tween(durationMillis = 420, delayMillis = delayMs + 260, easing = FastOutSlowInEasing)
+                tween(durationMillis = 280, delayMillis = delayMs, easing = FastOutSlowInEasing)
             } else {
                 tween(durationMillis = 160)
             }
@@ -41,6 +41,9 @@ fun Modifier.enterReveal(delayMs: Int = 0, rise: Dp = 14.dp): Modifier {
     return this.graphicsLayer {
         compositingStrategy = CompositingStrategy.ModulateAlpha
         alpha = progress
+        val scale = 0.97f + 0.03f * progress
+        scaleX = scale
+        scaleY = scale
         translationY = (1f - progress) * rise.toPx()
     }
 }

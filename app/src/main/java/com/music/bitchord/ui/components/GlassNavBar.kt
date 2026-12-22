@@ -9,6 +9,7 @@
 
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -123,9 +124,10 @@ fun GlassNavBar(
     // this shape, and a fresh RoundedCornerShape each pass means a fresh factory
     // lambda, which the tab bar sees as a changed argument and recomposes on.
     val pillShape = remember { RoundedCornerShape(percent = 50) }
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val contentColor = glassContentColor()
-    val selectedColor = Color(0xFFC0A2FF)
-    val unselectedColor = contentColor.copy(alpha = 0.65f)
+    val selectedColor = if (isLight) Color(0xFF5B2EC4) else Color(0xFFC0A2FF)
+    val unselectedColor = contentColor.copy(alpha = if (isLight) 0.70f else 0.65f)
     val haptics = rememberHaptics()
 
     // The tab content lambdas below are captured once per contentKey and held
@@ -143,13 +145,21 @@ fun GlassNavBar(
     // A factory, not a value — see the note in FloatingTabBar's header. Each of
     // the three surfaces gets its own glass modifier and so its own shape cache.
     // The theme's own glass tint, as the liquid top bar has it — no white wash.
-    val prismBorder = remember {
+    val prismBorder = remember(isLight) {
         Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.22f),
-                Color(0xFF9D6BFF).copy(alpha = 0.26f),
-                Color(0xFF6B3FD9).copy(alpha = 0.12f),
-            ),
+            colors = if (isLight) {
+                listOf(
+                    Color(0xFF0E0E14).copy(alpha = 0.12f),
+                    Color(0xFF6B3FD6).copy(alpha = 0.20f),
+                    Color(0xFF0E0E14).copy(alpha = 0.08f),
+                )
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.22f),
+                    Color(0xFF9D6BFF).copy(alpha = 0.26f),
+                    Color(0xFF6B3FD9).copy(alpha = 0.12f),
+                )
+            },
         )
     }
     val glassSurface: @Composable () -> Modifier = {
@@ -216,7 +226,7 @@ fun GlassNavBar(
         colors = FloatingTabBarDefaults.colors(
             backgroundColor = Color.Transparent,
             accessoryBackgroundColor = Color.Transparent,
-            indicatorColor = Color(0xFF9D6BFF).copy(alpha = 0.20f),
+            indicatorColor = if (isLight) Color(0xFF6B3FD6).copy(alpha = 0.14f) else Color(0xFF9D6BFF).copy(alpha = 0.20f),
         ),
         // Flat, because the glass is not. Every surface here already draws its
         // own [Shadow.Default] as part of the backdrop pass, and the library's

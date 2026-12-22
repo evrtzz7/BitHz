@@ -374,10 +374,22 @@ private fun HomeChipRow(
 
 @Composable
 private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val fill by animateColorAsState(if (selected) Color(0xFF9D6BFF) else Color(0xFF111119), label = "chipFill")
-    val borderColor by animateColorAsState(if (selected) Color(0xFF9D6BFF) else Color.White.copy(alpha = 0.08f), label = "chipBorder")
-    val label by animateColorAsState(if (selected) Color(0xFF06060A) else ink, label = "chipLabel")
+    val scheme = MaterialTheme.colorScheme
+    val fill by animateColorAsState(
+        targetValue = if (selected) scheme.primary else scheme.surfaceVariant,
+        animationSpec = androidx.compose.animation.core.tween(160),
+        label = "chipFill",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) scheme.primary else scheme.outline,
+        animationSpec = androidx.compose.animation.core.tween(160),
+        label = "chipBorder",
+    )
+    val label by animateColorAsState(
+        targetValue = if (selected) scheme.onPrimary else scheme.onSurface,
+        animationSpec = androidx.compose.animation.core.tween(160),
+        label = "chipLabel",
+    )
     Box(
         modifier = Modifier
             .instantPressClickable(shape = ChipShape, onClick = onClick, pressedScale = 0.96f)

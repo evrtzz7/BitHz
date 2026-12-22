@@ -345,6 +345,10 @@ class CrossfadeController(
      */
     private var smartFadeActive = false
 
+    /** True while blending an explicit manual skip-to-next press (short smooth mix). */
+    private var manualSkipActive = false
+    private var manualSkipFallback: (() -> Unit)? = null
+
     /**
      * Where the incoming track is cued when the lap hands the queue over, in
      * its own timeline ms. Standard fades always leave this at 0 — a plain
@@ -909,7 +913,44 @@ class CrossfadeController(
      */
     fun onSkipRequested() {
         cancelAutoMixVisual()
+        manualSkipFallback = null
+        manualSkipActive = false
         if (phase != Phase.IDLE) bail()
+    }
+
+    /**
+     * Zenith-style smooth mix when the user taps Skip Next manually.
+     * Falls back to [onFallback] (hard skip) when mixing is disabled, unavailable,
+     * already in flight (double-tap), or the standby buffer does not arrive in time.
+     */
+    fun requestManualSkipCrossfade(onFallback: () -> Unit): Boolean {
+        val player = active()
+        // Double-tap while already mixing or arming → immediate hard skip.
+        if (phase != Phase.IDLE) {
+            onSkipRequested()
+            return false
+        }
+        val mixEnabled = AppSettings.smartFadeEnabled.value || configuredFadeMs() > 0L
+        if (!mixEnabled || mixingHeld()) return false
+        if (!player.playWhenReady || !player.hasNextMediaItem()) return false
+        if (player.repeatMode == Player.REPEAT_MODE_ONE) return false
+        val duration = player.duration
+        if (duration == C.TIME_UNSET || duration <= 0L) return false
+        // If already inside the final 1.2s, let the normal end/skip finish cleanly.
+        if (duration - player.currentPosition < 1_200L) return false
+
+        val started = begin(
+            fade = MANUAL_SKIP_FADE_MS,
+            endMs = player.currentPosition + MANUAL_SKIP_FADE_MS,
+            smart = false,
+            cueTimeMs = 0L,
+            renderStyle = Render(handoffAt = 0.45f),
+        )
+        if (!started) return false
+        manualSkipActive = true
+        manualSkipFallback = onFallback
+        armDeadline = SystemClock.elapsedRealtime() + MANUAL_SKIP_ARM_TIMEOUT_MS
+        return true
     }
 
     // ---- Ticker -------------------------------------------------------------
@@ -1728,7 +1769,14 @@ class CrossfadeController(
         // A standby that never got the incoming track ready has nothing to fade
         // up. Give up and let the queue move on plainly rather than fading into
         // silence.
-        if (expired && !ready) return bail()
+        if (expired && !ready) {
+            val fallback = manualSkipFallback
+            manualSkipFallback = null
+            manualSkipActive = false
+            bail()
+            fallback?.invoke()
+            return
+        }
 
         // Both sinks write seconds ahead of the speaker. The standby fills its
         // whole buffer while it waits here, so its filter has to be at the
@@ -1747,7 +1795,7 @@ class CrossfadeController(
         // Wait for the track to actually reach the fade point. [fadeEndMs] is
         // the track's own duration in standard mode, or a Automix plan's
         // analyzed mix-out anchor when it ends before the file does.
-        val atFadePoint = fadeEndMs <= 0L || fadeEndMs - out.currentPosition <= fadeMs
+        val atFadePoint = manualSkipActive || fadeEndMs <= 0L || fadeEndMs - out.currentPosition <= fadeMs
         if (!atFadePoint) return
         if (ready) startFade()
     }
@@ -1998,10 +2046,10 @@ class CrossfadeController(
         // setting that actually started it — a Automix normally runs with
         // [configuredFadeMs] at zero, and reading that as "turned off" would
         // end every Automix on its first tick.
-        val settingSwitchedOff = if (smartFadeActive) {
-            !AppSettings.smartFadeEnabled.value
-        } else {
-            configuredFadeMs() <= 0L
+        val settingSwitchedOff = when {
+            manualSkipActive -> !AppSettings.smartFadeEnabled.value && configuredFadeMs() <= 0L
+            smartFadeActive -> !AppSettings.smartFadeEnabled.value
+            else -> configuredFadeMs() <= 0L
         }
         // An echo out rings past the end of the blend, carried by the outgoing
         // player's own silenced audio, so that player is kept until its tail
@@ -3178,6 +3226,8 @@ class CrossfadeController(
         outgoing = null
         incoming = null
         handedOff = false
+        manualSkipActive = false
+        manualSkipFallback = null
         outgoingItemIndex = C.INDEX_UNSET
         queuedItemCount = 0
         incomingCueTimeMs = 0L
@@ -3192,7 +3242,11 @@ class CrossfadeController(
 
     /** Still a next track, still playing, still switched on — by whichever setting armed this one. */
     private fun stillWorthFading(): Boolean {
-        val stillOn = if (smartFadeActive) AppSettings.smartFadeEnabled.value else configuredFadeMs() > 0L
+        val stillOn = when {
+            manualSkipActive -> AppSettings.smartFadeEnabled.value || configuredFadeMs() > 0L
+            smartFadeActive -> AppSettings.smartFadeEnabled.value
+            else -> configuredFadeMs() > 0L
+        }
         return stillOn && (outgoing ?: active()).hasNextMediaItem()
     }
 
@@ -4022,6 +4076,12 @@ class CrossfadeController(
 
         /** Ramp used when a fade is interrupted. */
         const val BAIL_MS = 120L
+
+        /** Short equal-power crossfade used on manual Skip Next presses. */
+        const val MANUAL_SKIP_FADE_MS = 1_000L
+
+        /** Maximum wait for standby buffering on manual Skip Next before hard-skip fallback. */
+        const val MANUAL_SKIP_ARM_TIMEOUT_MS = 1_500L
 
         /**
          * Head start the standby gets to open the incoming track and buffer to

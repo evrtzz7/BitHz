@@ -10248,6 +10248,9 @@ class PlaybackService : MediaLibraryService() {
         override fun seekToNextMediaItem() {
             if (refused()) return
             onUserIntent()
+            if (!cast.active && crossfade.requestManualSkipCrossfade { wrappedPlayer.seekToNextMediaItem() }) {
+                return
+            }
             crossfade.onSkipRequested()
             wrappedPlayer.seekToNextMediaItem()
         }
@@ -10255,6 +10258,9 @@ class PlaybackService : MediaLibraryService() {
         override fun seekToNext() {
             if (refused()) return
             onUserIntent()
+            if (!cast.active && crossfade.requestManualSkipCrossfade { wrappedPlayer.seekToNext() }) {
+                return
+            }
             crossfade.onSkipRequested()
             wrappedPlayer.seekToNext()
         }
