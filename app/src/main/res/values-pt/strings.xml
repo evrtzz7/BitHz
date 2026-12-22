@@ -464,10 +464,7 @@
     <string name="spdc_token">Token sp_dc</string>
     <string name="spotify_canvas_setup">Configurar Spotify</string>
     <string name="spotify_canvas_setup_description">Para usar o Spotify Canvas, forneça seu cookie sp_dc do Spotify.</string>
-    <string name="spotify_canvas_setup_steps">1. Faça login em open.spotify.com no navegador.
-2. Abra Ferramentas de Desenvolvedor &gt; Aplicação &gt; Cookies.
-3. Copie o valor de sp_dc.
-4. Cole abaixo.</string>
+    <string name="spotify_canvas_setup_steps">1. Faça login em open.spotify.com no navegador.\n2. Abra Ferramentas de Desenvolvedor &gt; Aplicação &gt; Cookies.\n3. Copie o valor de sp_dc.\n4. Cole abaixo.</string>
     <string name="spotify_canvas_auto_hide">Ocultar controles automaticamente</string>
     <string name="spotify_canvas_auto_hide_subtitle">Recolhe o meio player após 5 segundos enquanto o Spotify Canvas está tocando</string>
     <string name="prioritize_spotify_canvas">Priorizar Spotify Canvas</string>
