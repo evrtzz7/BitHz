@@ -113,7 +113,7 @@ Distribuído sob a **GNU General Public License v3.0** (`GPL-3.0-or-later`).
 
 <div align="center">
 
-Feito por **evrtzz7** · Contato: `evertonalbuquerque2023@gmail.com`
+Feito por **evrtzz7** ·
 
 Se o BitHz te ajudou, considere deixar uma estrela no repositório.
 
