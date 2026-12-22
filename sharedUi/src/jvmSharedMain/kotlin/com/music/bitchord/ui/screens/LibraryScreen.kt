@@ -264,7 +264,7 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 54.dp)
-                    .clickable { onClick(link.item) }
+                    .instantPressClickable(shape = RoundedCornerShape(12.dp), onClick = { onClick(link.item) }, pressedScale = 0.98f)
                     .padding(horizontal = PAGE_GUTTER),
             ) {
                 val iconTint = link.badgeColor ?: MaterialTheme.colorScheme.primary

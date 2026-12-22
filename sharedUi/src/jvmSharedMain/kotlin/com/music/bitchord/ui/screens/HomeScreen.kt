@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import com.music.bitchord.ui.components.longPressMenuClickable
+import com.music.bitchord.ui.components.instantPressClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -379,10 +380,9 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
     val label by animateColorAsState(if (selected) Color(0xFF06060A) else ink, label = "chipLabel")
     Box(
         modifier = Modifier
-            .clip(ChipShape)
+            .instantPressClickable(shape = ChipShape, onClick = onClick, pressedScale = 0.96f)
             .background(fill)
             .border(1.dp, borderColor, ChipShape)
-            .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1127,7 +1127,7 @@ internal fun NewShelfCard(
     logo: DrawableResource? = null,
 ) {
     Column(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.instantPressClickable(shape = RoundedCornerShape(12.dp), onClick = onClick),
     ) {
         Box(
             modifier = Modifier

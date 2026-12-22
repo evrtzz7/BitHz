@@ -314,7 +314,7 @@ object Downloads {
         val id = song.videoId
         // A track already on disk is never re-queued: re-tapping Download is a
         // no-op, not a second file with a second format or a second row.
-        if (alreadyDownloaded(_saved.value, id) { DownloadStore.exists(app, it.toUri()) }) return
+        if (alreadyDownloaded(_saved.value, id) { DownloadStore.exists(app, it.toUri()) }) { fromCache.remove(id); return }
         // A copy straight out of the song cache spends no data, so the Wi-Fi
         // rule has nothing to say about it.
         if (!AppSettings.downloadsAllowedNow && !servableFromCache(id)) {
@@ -1174,29 +1174,46 @@ object Downloads {
      * shared between them but the two state flows, and both are written through
      * atomic updates for exactly that reason.
      */
+    private val maxTrackAttempts = 2
+    private val trackRetryDelayMs = 1_500L
+
+    private fun Exception.isRetryableDownloadError(): Boolean {
+        if (this is DownloadStore.InsufficientSpaceException || isOutOfSpace()) return false
+        if (this is java.io.IOException) return true
+        val msg = message.orEmpty()
+        return msg.contains("try again", ignoreCase = true) ||
+            msg.contains("stalled", ignoreCase = true) ||
+            msg.contains("HTTP 429") ||
+            msg.contains("HTTP 5") ||
+            msg.contains("timeout", ignoreCase = true)
+    }
+
     internal suspend fun run(context: Context, song: Song) = withContext(Dispatchers.IO) {
         val id = song.videoId
-        // Set before the lookup, not after it. Resolving where a lossless track
-        // comes from is the long part of a download, and leaving the row on
-        // "Queued" for all of it reads as a queue that has stopped rather than
-        // one that is working.
         _active.update { it + (id to DownloadState.Running(0f)) }
         DownloadSession.running(id, 0f)
 
-        try {
-            val plan = prepare(context, song)
-            // The manager is showing the row that was tapped, which for a music
-            // video is the wrong title and the wrong cover for the file actually
-            // being written. Corrected here rather than left to disagree with
-            // the notification and with the Downloads page afterwards.
-            DownloadSession.retitle(id, plan.track)
-            transfer(context, song, plan)
-        } catch (e: CancellationException) {
-            clear(id)
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "download failed for $id: ${e.message}", e)
-            fail(id, e.friendly())
+        var attempt = 0
+        while (true) {
+            try {
+                val plan = prepare(context, song)
+                DownloadSession.retitle(id, plan.track)
+                transfer(context, song, plan)
+                return@withContext
+            } catch (e: CancellationException) {
+                clear(id)
+                throw e
+            } catch (e: Exception) {
+                val retryable = attempt + 1 < maxTrackAttempts && e.isRetryableDownloadError()
+                if (!retryable) {
+                    Log.w(TAG, "download failed for $id: ${e.message}", e)
+                    fail(id, e.friendly())
+                    return@withContext
+                }
+                attempt++
+                Log.w(TAG, "retrying download for $id (attempt ${attempt + 1}): ${e.message}")
+                kotlinx.coroutines.delay(trackRetryDelayMs * attempt)
+            }
         }
     }
 
@@ -1366,7 +1383,7 @@ object Downloads {
                 val manifest = route.offlineHls
                 if (manifest != null) {
                     val onSegment: (Long, Long) -> Unit = { written, total ->
-                        val fraction = written.toFloat() / total
+                        val fraction = if (total > 0L) (written.toFloat() / total).coerceIn(0f, 1f) else 0f
                         _active.update { it + (id to DownloadState.Running(fraction)) }
                         DownloadSession.running(id, fraction)
                     }
@@ -1405,7 +1422,7 @@ object Downloads {
                 destination.openStream().use { sink ->
                     var checkedAt = 0L
                     route.write(sink) { written, total ->
-                        val fraction = written.toFloat() / total
+                        val fraction = if (total > 0L) (written.toFloat() / total).coerceIn(0f, 1f) else 0f
                         _active.update { it + (id to DownloadState.Running(fraction)) }
                         DownloadSession.running(id, fraction)
                         // The length is known here, so the remainder is exact

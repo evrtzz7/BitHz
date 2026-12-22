@@ -380,6 +380,10 @@ object Downloader {
 
         return runCatching {
             open(url, 0, 1).use { response ->
+                if (response.code in REFUSAL_CODES) {
+                    StreamResolver.onPlaybackRefused(url, response.code)
+                    return@use null
+                }
                 response.header("Content-Range")
                     ?.substringAfter('/', "")
                     ?.toLongOrNull()

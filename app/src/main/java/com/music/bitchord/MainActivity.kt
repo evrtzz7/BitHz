@@ -178,6 +178,8 @@ import com.music.bitchord.ui.components.AccountProfileSelector
 import com.music.bitchord.ui.components.DacVolumeHud
 import com.music.bitchord.ui.components.DacVolumeKeys
 import com.music.bitchord.ui.components.LocalPlayingBarsMotion
+import com.music.bitchord.ui.components.LocalCoverVisibilityScope
+import com.music.bitchord.ui.components.LocalPageRevisit
 import com.music.bitchord.ui.components.handleDacVolumeKey
 import com.music.bitchord.ui.components.VolumeHud
 import com.music.bitchord.ui.navigation.AppDestination
@@ -2388,7 +2390,8 @@ private fun BitChordApp(
         // without a cover, and re-downloading adopts the untagged copy rather
         // than replacing it.
         val songs = requested
-            .filter { it.videoId !in saved }
+            .filter { it.videoId.isNotBlank() && it.videoId !in saved }
+            .distinctBy { it.videoId }
             .map { song ->
                 val cover = from?.thumbnailUrl
                 if (song.thumbnailUrl.isNullOrBlank() && !cover.isNullOrBlank()) {
@@ -4020,7 +4023,12 @@ private fun BitChordApp(
                         // the background, or this page on its way out: each frame of
                         // them redraws the page under the glass, for nobody.
                         val barsMotion = artworkMotion && transition.targetState == EnterExitState.Visible
-                        CompositionLocalProvider(LocalPlayingBarsMotion provides barsMotion) {
+                        val isRevisit = remember(key) { key in pageKeysSeen }
+                        CompositionLocalProvider(
+                            LocalPlayingBarsMotion provides barsMotion,
+                            LocalCoverVisibilityScope provides this,
+                            LocalPageRevisit provides isRevisit,
+                        ) {
                             if (destination is AppDestination.Tab) {
                                 pageContent()
                             } else {
