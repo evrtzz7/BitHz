@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.HomeShelf
@@ -218,6 +219,13 @@ fun LibraryScreen(
                                     onShowAll = { onShowAll(pinnedFirst) },
                                     pinnedPlaylists = pinnedPlaylists,
                                 )
+                            } else if (shelf.title == "Artists" || shelf.title == "Artistas") {
+                                LibraryTwoColumnShelf(
+                                    shelf = shelf,
+                                    onItemClick = onShelfItemClick,
+                                    onItemLongPress = onShelfItemLongPress,
+                                    onShowAll = { onShowAll(shelf) },
+                                )
                             } else {
                                 LibraryGridShelf(
                                     shelf = shelf,
@@ -247,11 +255,8 @@ data class LibraryLink(val item: ShelfItem, val icon: ImageVector, val logo: Dra
 private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Unit) {
     Column(
         modifier = Modifier
-            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 4.dp, bottom = 22.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF14141C))
-            .border(0.5.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(16.dp)),
+            .padding(top = 4.dp, bottom = 22.dp),
     ) {
         links.forEachIndexed { index, link ->
             Row(
@@ -262,33 +267,26 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                     .clickable { onClick(link.item) }
                     .padding(horizontal = PAGE_GUTTER),
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(link.badgeColor ?: Color(0xFF9D6BFF)),
-                ) {
-                    if (link.logo != null) {
-                        Icon(
-                            painter = painterResource(link.logo),
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    } else {
-                        Icon(
-                            imageVector = link.icon,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                val iconTint = link.badgeColor ?: MaterialTheme.colorScheme.primary
+                if (link.logo != null) {
+                    Icon(
+                        painter = painterResource(link.logo),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(LINK_ICON_SIZE),
+                    )
+                } else {
+                    Icon(
+                        imageVector = link.icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(LINK_ICON_SIZE),
+                    )
                 }
                 Spacer(Modifier.width(LINK_ICON_GAP))
                 Text(
                     text = link.item.title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -312,7 +310,7 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
     }
 }
 
-private val LINK_ICON_SIZE = 24.dp
+private val LINK_ICON_SIZE = 28.dp
 private val LINK_ICON_GAP = 16.dp
 
 /**
@@ -350,21 +348,61 @@ private fun PlaylistShelf(
         }
     }
 
-    val hasPlaylists = shelf.items.isNotEmpty()
-
     LibraryGridShelf(
         shelf = shelf,
         onItemClick = onItemClick,
         onItemLongPress = onItemLongPress,
         onShowAll = onShowAll,
         pinnedPlaylists = pinnedPlaylists,
-        leadingCard = if (!hasPlaylists) creationCards else null,
-        trailingCard = if (hasPlaylists) creationCards else null,
+        leadingCard = creationCards,
+        trailingCard = null,
     )
 }
 
 /** A Library shelf's preview row never swipes past this many cards. */
 private const val LIBRARY_ROW_MAX_ITEMS = 5
+private const val LIBRARY_TWO_COL_MAX_ITEMS = 6
+
+/** Two-column square grid for Artists, matching the compact Library layout. */
+@Composable
+private fun LibraryTwoColumnShelf(
+    shelf: HomeShelf,
+    onItemClick: (ShelfItem) -> Unit,
+    onItemLongPress: (ShelfItem) -> Unit,
+    onShowAll: () -> Unit,
+) {
+    val visibleItems = shelf.items.take(LIBRARY_TWO_COL_MAX_ITEMS)
+    Column(Modifier.padding(bottom = 26.dp)) {
+        SectionHeader(
+            title = shelf.title,
+            subtitle = shelf.subtitle,
+            onShowAll = onShowAll.takeIf { shelf.items.size > LIBRARY_TWO_COL_MAX_ITEMS },
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            visibleItems.chunked(2).forEach { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
+                ) {
+                    pair.forEach { item ->
+                        ShelfCard(
+                            item = item,
+                            onClick = { onItemClick(item) },
+                            onLongPress = { onItemLongPress(item) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (pair.size == 1) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
 
 /**
  * A Library shelf: a sideways-scrolling row of [SHELF_CARD_WIDTH] cards, the

@@ -25,6 +25,8 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -3123,7 +3125,19 @@ private fun BitChordApp(
                             if (tabSwap || libraryShowAllSwap) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
-                                fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                                val navEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+                                val popToTab = initial !is AppDestination.Tab && target is AppDestination.Tab
+                                if (popToTab) {
+                                    (fadeIn(tween(220, easing = navEasing)) +
+                                        slideInHorizontally(tween(260, easing = navEasing)) { -it / 8 }) togetherWith
+                                        (fadeOut(tween(190, easing = navEasing)) +
+                                            slideOutHorizontally(tween(240, easing = navEasing)) { it / 4 })
+                                } else {
+                                    (fadeIn(tween(240, easing = navEasing)) +
+                                        slideInHorizontally(tween(280, easing = navEasing)) { it / 4 }) togetherWith
+                                        (fadeOut(tween(180, easing = navEasing)) +
+                                            slideOutHorizontally(tween(240, easing = navEasing)) { -it / 8 })
+                                }
                             }
                         },
                         modifier = Modifier

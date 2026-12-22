@@ -2568,15 +2568,15 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 
 // ---- Building blocks --------------------------------------------------------
 
-internal val GroupShape = RoundedCornerShape(16.dp)
+internal val GroupShape = RoundedCornerShape(14.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
-internal val ICON_SIZE = 30.dp
+internal val ICON_SIZE = 22.dp
 internal val ICON_GAP = 14.dp
 
-private val ObsidianCardBg = Color(0xFF14141C)
-private val ObsidianCardBorder = Color.White.copy(alpha = 0.07f)
-private val ObsidianDivider = Color.White.copy(alpha = 0.06f)
+private val ObsidianCardBg = Color(0xFF1C1C1E)
+private val ObsidianCardBorder = Color.Transparent
+private val ObsidianDivider = Color(0xFF2C2C2E)
 
 private val BadgeViolet = Color(0xFF8B5CF6)
 private val BadgeBlue = Color(0xFF3B82F6)
@@ -2881,9 +2881,19 @@ internal fun SettingsRow(
         if (iconContent != null) {
             iconContent()
         } else if (iconPainter != null) {
-            SettingsIconBadge(color = iconBadgeColor, iconPainter = iconPainter)
+            Icon(
+                painter = iconPainter,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(ICON_SIZE),
+            )
         } else if (icon != null) {
-            SettingsIconBadge(color = iconBadgeColor, icon = icon)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(ICON_SIZE),
+            )
         }
         Spacer(Modifier.width(ICON_GAP))
         Column(Modifier.weight(1f)) {
