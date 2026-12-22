@@ -252,7 +252,11 @@ object Downloads {
         // wake the app for the rest of the install after the first download.
         if (pendingJobs.isEmpty()) {
             appContext?.let { context ->
-                runCatching { WorkManager.getInstance(context).cancelUniqueWork(RECOVERY_PERIODIC_WORK) }
+                runCatching {
+                    val work = WorkManager.getInstance(context)
+                    work.cancelUniqueWork(RECOVERY_WORK)
+                    work.cancelUniqueWork(RECOVERY_PERIODIC_WORK)
+                }
             }
         }
     }
@@ -326,10 +330,7 @@ object Downloads {
         // A copy straight out of the song cache spends no data, so the Wi-Fi
         // rule has nothing to say about it.
         if (!AppSettings.downloadsAllowedNow && !servableFromCache(id)) {
-            // Distinct from the duplicate-tap no-op below: nothing is in flight
-            // here to leave alone, and a refusal nobody is told about reads as a
-            // dead button. A download already queued or running started on a
-            // connection that allowed it and is none of this check's business.
+            if (enqueueEpoch != epoch) return
             val inFlight = _active.value[id]
             if (inFlight !is DownloadState.Queued && inFlight !is DownloadState.Running) {
                 DownloadSession.queued(song, from)
@@ -341,17 +342,12 @@ object Downloads {
             if (enqueueEpoch != epoch) return
             if (id in pending || id in running) return
             pending[id] = song
-            // Persist before scheduling. A process death between these two
-            // operations leaves recoverable work, never an invisible queued row.
             pendingJobs[id] = PendingDownload.from(song, from)
             persistPendingLocked()
+            _active.update { it + (id to DownloadState.Queued) }
+            DownloadSession.queued(song, from)
         }
-        _active.update { it + (id to DownloadState.Queued) }
-        DownloadSession.queued(song, from)
-        // Marked before the recovery work is enqueued, so the worker it starts
-        // sees this process already starting the service (see
-        // [serviceDrainingHere]) instead of racing onCreate with a second,
-        // "Resuming downloads" foreground notification on every tap.
+        if (enqueueEpoch != epoch) return
         serviceStartRequestedAtMs = SystemClock.elapsedRealtime()
         scheduleRecovery(app)
 
@@ -359,16 +355,15 @@ object Downloads {
             ContextCompat.startForegroundService(app, Intent(app, DownloadService::class.java))
         }.onFailure {
             serviceStartRequestedAtMs = 0L
-            // Refused only when the app has no window and no exemption, which
-            // means the queue has nothing to drain it and would sit there
-            // looking accepted forever.
             Log.w(TAG, "could not start the download service: ${it.message}")
-            synchronized(lock) {
+            val stillValid = synchronized(lock) {
+                if (enqueueEpoch != epoch) return@synchronized false
                 pending.remove(id)
                 pendingJobs.remove(id)
                 persistPendingLocked()
+                true
             }
-            fail(id, "Downloads can't start right now")
+            if (stillValid) fail(id, "Downloads can't start right now")
         }
     }
 
@@ -426,6 +421,7 @@ object Downloads {
     fun cancelAll() {
         val (ids, jobs) = synchronized(lock) {
             enqueueEpoch++
+            serviceStartRequestedAtMs = 0L
             val allIds = (pending.keys + running.keys + _active.value.keys).toSet()
             val activeJobs = running.values.filterNotNull()
             pending.clear()
@@ -434,6 +430,7 @@ object Downloads {
             persistPendingLocked()
             allIds to activeJobs
         }
+        _requested.value = emptyMap()
         fromCache.clear()
         jobs.forEach { it.cancel() }
         ids.forEach { id ->
@@ -1220,13 +1217,17 @@ object Downloads {
 
     internal suspend fun run(context: Context, song: Song) = withContext(Dispatchers.IO) {
         val id = song.videoId
-        if (synchronized(lock) { id !in running }) {
+        val stillRunning = synchronized(lock) {
+            if (id !in running) return@synchronized false
+            _active.update { it + (id to DownloadState.Running(0f)) }
+            DownloadSession.running(id, 0f)
+            true
+        }
+        if (!stillRunning) {
             clear(id)
             DownloadSession.forget(id)
             return@withContext
         }
-        _active.update { it + (id to DownloadState.Running(0f)) }
-        DownloadSession.running(id, 0f)
 
         var attempt = 0
         while (true) {
@@ -1242,8 +1243,13 @@ object Downloads {
             } catch (e: Exception) {
                 val retryable = attempt + 1 < maxTrackAttempts && e.isRetryableDownloadError()
                 if (!retryable) {
-                    Log.w(TAG, "download failed for $id: ${e.message}", e)
-                    fail(id, e.friendly())
+                    if (synchronized(lock) { id in running }) {
+                        Log.w(TAG, "download failed for $id: ${e.message}", e)
+                        fail(id, e.friendly())
+                    } else {
+                        clear(id)
+                        DownloadSession.forget(id)
+                    }
                     return@withContext
                 }
                 attempt++

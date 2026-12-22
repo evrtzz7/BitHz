@@ -1619,4 +1619,13 @@
     <string name="connect_addon_already">%1$s is already here</string>
     <string name="connect_addon_failed">Couldn\'t add %1$s</string>
     <string name="connect_footer">Works on the same Wi-Fi or Ethernet network, on this phone\'s hotspot, and over USB tethering. A paired PC reconnects by itself, even after a restart or an IP address change.</string>
+    <string name="settings_group_account">Account</string>
+    <string name="settings_group_audio">Audio</string>
+    <string name="settings_group_playing">Playing</string>
+    <string name="settings_sound_effects">Sound &amp; effects</string>
+    <string name="settings_song_transitions">Song transitions</string>
+    <string name="settings_audio_output">Audio output &amp; DAC</string>
+    <string name="settings_player">Player</string>
+    <string name="settings_lyrics">Lyrics</string>
+    <string name="settings_home_navigation">Home &amp; navigation</string>
 </resources>

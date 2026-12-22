@@ -212,7 +212,7 @@
     <string name="skip_silence_subtitle">Corta pausas maiores que um segundo</string>
     <string name="skip_silence_float_subtitle">Indisponível com saída float de 32 bits</string>
     <string name="equalizer">Equalizador</string>
-    <string name="equalizer_subtitle">O painel do sistema do seu dispositivo</string>
+    <string name="equalizer_subtitle">Tom, sete bandas e balanço</string>
     <string name="show_nerd_stats">Mostrar estatísticas técnicas</string>
     <string name="show_nerd_stats_subtitle">Codec, taxa de bits e taxa de amostragem no player</string>
     <string name="theme">Tema</string>
@@ -1748,4 +1748,13 @@
     <string name="lyrics_share_spotify_canvas">Spotify</string>
     <string name="spotify_import_language_preference">Preferência de idioma</string>
     <string name="spotify_import_language_hint">ex.: Português, Inglês, Coreano…</string>
+    <string name="settings_group_account">Conta</string>
+    <string name="settings_group_audio">Áudio</string>
+    <string name="settings_group_playing">Reprodução</string>
+    <string name="settings_sound_effects">Som e efeitos</string>
+    <string name="settings_song_transitions">Transições de música</string>
+    <string name="settings_audio_output">Saída de áudio e DAC</string>
+    <string name="settings_player">Player</string>
+    <string name="settings_lyrics">Letras</string>
+    <string name="settings_home_navigation">Início e navegação</string>
 </resources>

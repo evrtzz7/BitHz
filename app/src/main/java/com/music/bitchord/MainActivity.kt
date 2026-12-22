@@ -6016,15 +6016,18 @@ private fun BitChordApp(
                 accounts = googleAccounts,
                 activeAccountId = activeAccountId,
                 activeProfileId = activeProfileId,
-                hazeState = hazeState,
+                isDarkTheme = darkTheme,
                 onSelect = { selected, profile -> viewModel.selectProfile(selected.accountId, profile.profileId) },
                 onAddAccount = {
                     showAccountSelector = false
                     webSession = WebSessionMode.SIGN_IN
                 },
-                onRemoveAccount = { selected ->
-                    viewModel.removeAccount(selected.accountId)
+                onToggleTheme = {
+                    AppSettings.setThemeMode(if (darkTheme) ThemeMode.LIGHT else ThemeMode.DARK)
+                },
+                onOpenEqualizer = {
                     showAccountSelector = false
+                    navigator.push(AppRoute.Equalizer)
                 },
                 onOpenSettings = {
                     showAccountSelector = false

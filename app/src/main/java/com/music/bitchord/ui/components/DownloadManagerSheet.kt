@@ -61,6 +61,8 @@ import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.download.DownloadProgress
 import com.music.bitchord.download.DownloadSession
+import android.content.Intent
+import com.music.bitchord.download.DownloadService
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -238,11 +240,8 @@ fun DownloadManagerPage(
                     if (session.busy) {
                         TextButton(
                             onClick = {
-                                // Only what is still going. Cancelling a finished
-                                // row would drop it from the list, which is the
-                                // one thing this page exists to still be showing.
-                                items.filterNot { it.progress.settled }
-                                    .forEach { Downloads.cancel(it.videoId) }
+                                Downloads.cancelAll()
+                                context.stopService(Intent(context, DownloadService::class.java))
                             },
                         ) {
                             Text(stringResource(R.string.cancel_all))
