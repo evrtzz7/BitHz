@@ -146,16 +146,14 @@ fun Modifier.lightweightLiquidGlass(
     fallbackColor: Color,
 ): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
-    val glassTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
-        Color(0xFFFAFAFA)
-    } else {
-        Color(0xFF121212)
-    }
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val glassTint = if (isLight) Color(0xFFFAFAFA) else Color(0xFF121212)
+    val surfaceAlpha = if (isLight) LIGHT_SURFACE_OPACITY else DARK_SURFACE_OPACITY
     val shapeProvider = ShapeProvider { shape }
 
     return clip(shape)
         .background(
-            color = if (useGlass) glassTint.copy(alpha = SURFACE_OPACITY) else fallbackColor,
+            color = if (useGlass) glassTint.copy(alpha = surfaceAlpha) else fallbackColor,
             shape = shape,
         )
         .then(

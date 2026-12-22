@@ -944,7 +944,7 @@ class CrossfadeController(
             endMs = player.currentPosition + MANUAL_SKIP_FADE_MS,
             smart = false,
             cueTimeMs = 0L,
-            renderStyle = Render(handoffAt = 0.45f),
+            renderStyle = Render(),
         )
         if (!started) return false
         manualSkipActive = true
