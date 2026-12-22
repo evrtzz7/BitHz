@@ -91,7 +91,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.project.bithz"
+        applicationId = "com.bithz"
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
@@ -149,7 +149,7 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.project.bithz.dev"
+            applicationId = "com.bithz.dev"
             resValue("string", "app_name", "BitHz Dev")
         }
         create("prod") {
