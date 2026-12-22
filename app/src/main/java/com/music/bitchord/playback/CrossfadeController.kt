@@ -4078,10 +4078,10 @@ class CrossfadeController(
         const val BAIL_MS = 120L
 
         /** Short equal-power crossfade used on manual Skip Next presses. */
-        const val MANUAL_SKIP_FADE_MS = 1_000L
+        const val MANUAL_SKIP_FADE_MS = 1_600L
 
         /** Maximum wait for standby buffering on manual Skip Next before hard-skip fallback. */
-        const val MANUAL_SKIP_ARM_TIMEOUT_MS = 1_500L
+        const val MANUAL_SKIP_ARM_TIMEOUT_MS = 2_000L
 
         /**
          * Head start the standby gets to open the incoming track and buffer to

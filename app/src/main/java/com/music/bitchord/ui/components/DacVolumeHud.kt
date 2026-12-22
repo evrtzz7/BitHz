@@ -318,12 +318,13 @@ fun DacVolumeHud(hazeState: HazeState) {
                         }
                     },
             ) {
+                val isDarkFill = MaterialTheme.colorScheme.surface.luminance() < 0.5f
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .fillMaxHeight(fill.coerceIn(0f, 1f))
-                        .background(Color.White),
+                        .background(if (isDarkFill) Color.White else MaterialTheme.colorScheme.primary),
                 )
                 if (width > COMPACT_WIDTH + 18.dp) {
                     Icon(
@@ -334,7 +335,12 @@ fun DacVolumeHud(hazeState: HazeState) {
                         },
                         contentDescription = null,
                         // Dark where the white fill is behind it, as on iOS.
-                        tint = if (fill > 0.12f) Color(0xFF3A3A3C) else Color.White,
+                        tint = when {
+                            isDarkFill && fill > 0.12f -> Color(0xFF3A3A3C)
+                            isDarkFill -> Color.White
+                            fill > 0.12f -> MaterialTheme.colorScheme.onPrimary
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 12.dp)

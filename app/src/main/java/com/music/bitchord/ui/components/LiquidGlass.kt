@@ -101,6 +101,14 @@ private const val FROST_RESOLUTION_SCALE = 0.25f
 internal val GLASS_EDGE_WIDTH = 0.5.dp
 internal val GLASS_EDGE_COLOR = Color.White.copy(alpha = 0.10f)
 
+@Composable
+internal fun glassEdgeColor(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+        MaterialTheme.colorScheme.outline
+    } else {
+        GLASS_EDGE_COLOR
+    }
+
 /**
  * Icon and label colour for content sitting on a glass surface.
  *

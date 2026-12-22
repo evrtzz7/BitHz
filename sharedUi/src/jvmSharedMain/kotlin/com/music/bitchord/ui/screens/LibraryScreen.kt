@@ -269,12 +269,12 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                     .instantPressClickable(shape = RectangleShape, onClick = { onClick(link.item) }, pressedScale = 1f)
                     .padding(horizontal = PAGE_GUTTER),
             ) {
-                val iconTint = MaterialTheme.colorScheme.primary
+                val iconTint = link.badgeColor ?: MaterialTheme.colorScheme.primary
                 if (link.logo != null) {
                     Icon(
                         painter = painterResource(link.logo),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onBackground,
+                        tint = link.badgeColor ?: MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(LINK_ICON_SIZE),
                     )
                 } else {
@@ -305,7 +305,7 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                 HorizontalDivider(
                     modifier = Modifier.padding(start = PAGE_GUTTER + LINK_ICON_SIZE + LINK_ICON_GAP),
                     thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
         }

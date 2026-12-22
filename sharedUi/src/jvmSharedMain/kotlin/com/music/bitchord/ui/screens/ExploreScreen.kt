@@ -156,7 +156,7 @@ private fun MoodGenreCard(
         modifier = modifier
             .aspectRatio(MOOD_CARD_ASPECT)
             .clip(MOOD_CARD_SHAPE)
-            .border(1.dp, Color.White.copy(alpha = 0.08f), MOOD_CARD_SHAPE)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MOOD_CARD_SHAPE)
             .clickable(onClick = onClick),
     )
 }

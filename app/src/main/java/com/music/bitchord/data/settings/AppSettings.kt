@@ -1468,6 +1468,7 @@ object AppSettings {
             .putBoolean(KEY_LISTENBRAINZ_ENABLED, false)
             .putBoolean(KEY_LASTFM_ENABLED, false)
             .putBoolean(KEY_RESONANCE_ENABLED, false)
+            .putBoolean(KEY_SHOW_CACHE_FOLDER, true)
             .putInt(KEY_UI_MIGRATION_VERSION, UI_MIGRATION_VERSION)
             .apply()
     }
@@ -2899,7 +2900,7 @@ object AppSettings {
     private const val KEY_DISCORD_INFO_DISMISSED = "discord_info_dismissed"
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
     private const val KEY_UI_MIGRATION_VERSION = "ui_migration_version"
-    private const val UI_MIGRATION_VERSION = 1
+    private const val UI_MIGRATION_VERSION = 2
 }
 
 
