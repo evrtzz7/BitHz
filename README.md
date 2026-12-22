@@ -1,51 +1,110 @@
-<p align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="140" alt="BitHz">
-</p>
+<div align="center">
 
-<h1 align="center">BitHz</h1>
+# BitHz
 
-<p align="center">
-  Reprodutor de música open source para Android.
-</p>
+### Reprodutor de música open source para Android com visual limpo, áudio em alta qualidade e foco em fluidez.
 
-<p align="center">
-  <a href="https://github.com/evrtzz7/BitHz/releases/latest"><strong>Baixar APK (arm64-v8a)</strong></a>
-  ·
-  <a href="https://github.com/evrtzz7/BitHz/issues/new">Issues</a>
-</p>
+[[https://img.shields.io/github/v/release/evrtzz7/BitHz?style=for-the-badge&color=9D6BFF&label=Release]](https://github.com/evrtzz7/BitHz/releases/latest)
+[[https://img.shields.io/github/downloads/evrtzz7/BitHz/total?style=for-the-badge&color=6B3FD6&label=Downloads]](https://github.com/evrtzz7/BitHz/releases)
+[[https://img.shields.io/github/license/evrtzz7/BitHz?style=for-the-badge&color=1DB954&label=Licen%C3%A7a]](LICENSE)
+[[https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white]](https://github.com/evrtzz7/BitHz/releases/latest)
+[[https://img.shields.io/badge/ABI-arm64--v8a-191924?style=for-the-badge]](https://github.com/evrtzz7/BitHz/releases/latest)
 
-## Funcionalidades
+<br>
 
-- **Áudio**: qualidade configurável para Wi-Fi e dados móveis, saída bit-perfect USB/DAC, precisão PCM, decodificação DSD/DST e FFmpeg.
-- **Som e efeitos**: equalizador de 7 bandas, tom e balanço, normalização de volume, áudio espacial e Dolby Atmos (quando suportado pelo dispositivo).
-- **Transições de música**: crossfade e Automix.
-- **Spotify**: biblioteca, músicas curtidas, playlists e Spotify Canvas.
-- **Letras sincronizadas**: exibição sincronizada com seleção de fonte e tradução.
-- **Downloads offline**: fila em lote com cancelamento imediato, metadados embutidos e controle de armazenamento e cache.
-- **Biblioteca**: acesso a Downloads, Música local, Músicas em cache, Spotify, playlists e artistas.
-- **Sincronização**: reprodução em grupo (Ouvir juntos) e conexão com PC na rede local.
-- **Interface**: tema claro e escuro, configurações agrupadas com busca global e visual plano sem blur pesado.
+<a href="https://github.com/evrtzz7/BitHz/releases/latest">
+  <img src="https://img.shields.io/badge/Baixar_APK_mais_recente-9D6BFF?style=for-the-badge&logo=github&logoColor=white" alt="Baixar APK mais recente">
+</a>
 
-## Instalação
+<br><br>
 
-1. Baixe o APK `arm64-v8a` em [Releases](https://github.com/evrtzz7/BitHz/releases/latest).
-2. Instale o arquivo no Android.
-3. Conecte sua conta (e opcionalmente o Spotify) em **Configurações**.
+[Destaques](#destaques) · [Capturas](#capturas-de-tela) · [Download](#download) · [Recursos](#recursos) · [Aviso legal](#aviso-legal) · [Licença](#licen%C3%A7a)
 
-## Especificações técnicas
+</div>
 
-| Item | Valor |
-| --- | --- |
-| Plataforma | Android 8.0+ (`minSdk 26` / `targetSdk 36` / `compileSdk 37`) |
-| Arquitetura | `arm64-v8a` |
-| Linguagens | Kotlin (94,2%), C++ (5,0%), Java (0,4%), C (0,2%) |
-| UI | Jetpack Compose (Compose Multiplatform 1.10.3) |
-| Toolchain | Kotlin 2.4.21, AGP 8.10.1, JDK 17, R8 8.13.23 |
-| Motor de áudio | Media3 + FFmpeg + saída nativa C++ (USB bit-perfect, DSD/DST) |
-| Idioma | Português (BR) |
-| Licença | GPL-3.0 |
+> [!IMPORTANT]
+> O **BitHz** é um projeto independente e não é afiliado, patrocinado ou endossado pelo Google, YouTube ou Spotify. Use por sua conta e risco e respeite as leis de direitos autorais da sua região.
 
-## Compilação
+> [!NOTE]
+> O BitHz é desenvolvido e mantido diretamente pelo celular (Termux + GitHub Actions), focado em rodar liso em aparelhos Android intermediários (`arm64-v8a`, inclusive 4 GB de RAM). Encontrou algum bug ou tem sugestão? [Abra uma issue](https://github.com/evrtzz7/BitHz/issues/new).
 
-```bash
-./gradlew :app:assembleProdRelease -Pbitchord.bundleWear=false
+## Capturas de tela
+
+| Início | Biblioteca | Player | Configurações |
+| :---: | :---: | :---: | :---: |
+| *(adicione `docs/screenshots/home.jpg`)* | *(adicione `docs/screenshots/library.jpg`)* | *(adicione `docs/screenshots/player.jpg`)* | *(adicione `docs/screenshots/settings.jpg`)* |
+
+## Destaques
+
+| Área | O que o BitHz oferece |
+| :--- | :--- |
+| **Visual próprio** | Identidade **Obsidian Violet** no modo escuro e tema claro de alto contraste, sem blur pesado para manter o app fluido. |
+| **Biblioteca organizada** | Acesso rápido no topo em 5 linhas (**Músicas curtidas**, **Downloads**, **Música local**, **Músicas em cache** e **Spotify**). |
+| **Transições e crossfade** | Reprodução gapless, crossfade ajustável, Automix e mixagem suave ao avançar manualmente para a próxima música. |
+| **Áudio em alta qualidade** | Saída **bit-perfect USB/DAC**, motor nativo de áudio, equalizador e suporte a formatos locais de alta resolução. |
+| **Letras sincronizadas** | Letras sincronizadas com suporte a múltiplos provedores e tradução. |
+| **Offline de verdade** | Downloads gerenciáveis, cache de áudio acessível na Biblioteca e suporte a músicas locais do dispositivo. |
+| **Spotify integrado** | Importação e acesso às suas playlists e músicas curtidas conectando sua conta. |
+| **Desempenho** | Otimizado para `arm64-v8a`, animações leves em `graphicsLayer` e baixo uso de memória. |
+
+## Download
+
+1. Abra a página de [Releases](https://github.com/evrtzz7/BitHz/releases/latest).
+2. Baixe o arquivo `.apk` mais recente.
+3. Abra o arquivo e permita a instalação de fontes desconhecidas se o Android solicitar.
+
+| Requisito | Detalhe |
+| :--- | :--- |
+| **Sistema** | Android 8.0 (Oreo) ou superior |
+| **Arquitetura** | `arm64-v8a` |
+| **Pacote** | `com.bithz` |
+| **Atualizações** | Disponíveis na aba [Releases](https://github.com/evrtzz7/BitHz/releases) |
+
+## Recursos
+
+### Reprodução e áudio
+- Busca, navegação e reprodução com qualidade configurável separadamente para Wi-Fi e dados móveis.
+- Reprodução sem pausas (gapless) e crossfade configurável entre faixas.
+- Mixagem suave ao pular manualmente para a próxima música (quando Automix ou Crossfade estiver ativo).
+- Downloads offline com gerenciamento e opção de cancelar/limpar sem travar o player.
+- Pasta de músicas locais e pasta de músicas em cache direto na Biblioteca.
+- Saída **bit-perfect USB/DAC**, controle de velocidade, pular silêncio, temporizador de sono e equalizador.
+
+### Visual e experiência
+- Tema **Escuro** (Obsidian Violet) e tema **Claro** com contraste revisado em todas as telas e barras.
+- Menu rápido de perfil com troca de conta, alternância Claro/Escuro, Equalizador e Configurações.
+- Configurações agrupadas por **Conta**, **Áudio**, **Reprodução**, **Aparência**, **Biblioteca e armazenamento** e **Geral**.
+- Transições e respostas de toque rápidas, projetadas para rodar sem engasgos mesmo em chips intermediários.
+
+### Integrações e conexões
+- Login com conta Google para biblioteca, curtidas e recomendações.
+- Integração com **Spotify** para acessar suas playlists.
+- Suporte a fontes externas (WebDAV e SMB quando configurados) e **Ouvir junto**.
+
+## Star History
+
+<a href="https://star-history.com/#evrtzz7/BitHz&Date">
+  <img src="https://api.star-history.com/svg?repos=evrtzz7/BitHz&type=Date" alt="Star History Chart" width="100%">
+</a>
+
+## Aviso legal
+
+- O BitHz **não hospeda nem distribui músicas protegidas por direitos autorais**. Ele atua apenas como interface para arquivos locais e APIs públicas ou autenticadas pelo próprio usuário.
+- Recursos de áudio avançado (USB/DAC, PCM, DSD/DST) dependem da compatibilidade do aparelho e do hardware externo. Controle o volume com cuidado ao usar fones ou DACs em modo de volume fixo.
+- Configurações, cache, fila e downloads ficam armazenados localmente no dispositivo.
+
+## Licença
+
+Distribuído sob a **GNU General Public License v3.0** (`GPL-3.0-or-later`).
+
+- Texto jurídico oficial (inglês): [LICENSE](LICENSE)
+- Resumo e termos em português: [TERMOS_E_LICENCA.md](TERMOS_E_LICENCA.md)
+- Componentes marcados sob MIT: [LICENSE-MIT](LICENSE-MIT)
+
+<div align="center">
+
+Feito por **evrtzz7** · Contato: `evertonalbuquerque2023@gmail.com`
+
+Se o BitHz te ajudou, considere deixar uma estrela no repositório.
+
+</div>
