@@ -159,21 +159,35 @@ android {
     }
 
     signingConfigs {
-        // Both halves have to be there, not just the properties file: it *names*
-        // the keystore rather than containing it, and both are gitignored
-        // separately, so a checkout can easily end up with the one and not the
-        // other. A signing config pointing at a keystore that is not on disk
-        // fails the release build outright at validateSigningRelease — which is
-        // exactly the failure the unsigned fallback above exists to avoid, so
-        // the keystore has to be looked for rather than assumed.
-        val store = signing.getProperty("storeFile")?.let { rootProject.file(it) }
-        if (store != null && store.exists()) {
+        // Atlas-style fixed keystore via GitHub Actions env secrets, with
+        // signing.properties fallback for local builds and debug fallback below.
+        val envStorePath = System.getenv("BITHZ_KEYSTORE_PATH")
+        val envStorePass = System.getenv("BITHZ_STORE_PASSWORD")
+        val envKeyAlias = System.getenv("BITHZ_KEY_ALIAS")
+        val envKeyPass = System.getenv("BITHZ_KEY_PASSWORD")
+        val envStoreFile = envStorePath?.let { file(it) } ?: file("bithz-release.jks")
+        val hasEnvSigning = envStoreFile.exists() &&
+            !envStorePass.isNullOrBlank() &&
+            !envKeyAlias.isNullOrBlank() &&
+            !envKeyPass.isNullOrBlank()
+
+        val propStore = signing.getProperty("storeFile")?.let { rootProject.file(it) }
+        if (hasEnvSigning) {
             create("release") {
-                storeFile = store
+                storeFile = envStoreFile
+                storePassword = envStorePass
+                keyAlias = envKeyAlias
+                keyPassword = envKeyPass
+            }
+        } else if (propStore != null && propStore.exists()) {
+            create("release") {
+                storeFile = propStore
                 storePassword = signing.getProperty("storePassword")
                 keyAlias = signing.getProperty("keyAlias")
                 keyPassword = signing.getProperty("keyPassword")
             }
+        } else {
+            logger.lifecycle("WARNING: Release signing keystore/secrets not configured; falling back to signingConfigs.debug.")
         }
     }
 
@@ -204,9 +218,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Null without a keystore to sign with: the build then produces
-            // app-release-unsigned.apk instead of failing outright.
-            signingConfig = signingConfigs.findByName("release")
+            // Always sign: fixed release keystore when configured, otherwise debug
+            // so the APK never ships unsigned (NO_CERTIFICATES).
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
         /*
          * The release build, installable next to the dev and prod apps: same R8,
