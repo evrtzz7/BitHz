@@ -51,7 +51,7 @@ import com.music.bitchord.data.spotify.SpotifyPlaylist
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.spotify_logo
 import com.music.bitchord.ui.components.instantPressClickable
-import com.music.bitchord.ui.theme.SfIcons
+import com.music.bitchord.ui.icons.SfIcons
 import org.jetbrains.compose.resources.painterResource
 
 private val SpotifyGreen = Color(0xFF1DB954)

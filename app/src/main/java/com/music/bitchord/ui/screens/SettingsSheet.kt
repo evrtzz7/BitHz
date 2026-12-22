@@ -1470,7 +1470,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (animatedCanvas) {
                 val spotifyCanvasTitle = stringResource(R.string.integrate_spotify_canvas)
                 row(spotifyCanvasTitle, "spotify", "canvas", divided = false) {
                     Row(
@@ -1491,7 +1490,6 @@ fun SettingsScreen(
                         Chevron()
                     }
                 }
-            }
             val artistSignaturesTitle = stringResource(R.string.artist_signatures)
             row(artistSignaturesTitle, "signature", "artist", "logo") {
                 SettingsRow(

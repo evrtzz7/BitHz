@@ -1190,6 +1190,7 @@ object AppSettings {
     private fun putSecret(key: String, value: String) = authStore.setSettingSecret(key, value)
 
     private fun readAll() {
+        migrateUiDefaults()
         proxyEnabled.value = prefs.getBoolean(KEY_PROXY_ENABLED, false)
         proxyProtocol.value = runCatching {
             ProxyProtocol.valueOf(prefs.getString(KEY_PROXY_PROTOCOL, null).orEmpty())
@@ -1452,6 +1453,25 @@ object AppSettings {
      * Someone who picked Low to protect a data plan would not thank us for
      * quietly putting Wi-Fi *and* mobile back on High.
      */
+    /**
+     * Migra preferencias antigas uma unica vez ao atualizar o APK por cima,
+     * aplicando a nova interface sem vidro e com animacoes ativas sem apagar
+     * logins (Google/Spotify), playlists, curtidas ou downloads.
+     */
+    private fun migrateUiDefaults() {
+        if (prefs.getInt(KEY_UI_MIGRATION_VERSION, 0) >= UI_MIGRATION_VERSION) return
+        prefs.edit()
+            .putBoolean(KEY_LIQUID_GLASS, false)
+            .putBoolean(KEY_REDUCE_ANIMATION, false)
+            .putBoolean(KEY_REDUCE_BLUR, false)
+            .putBoolean(KEY_DISCORD_RPC_ENABLED, false)
+            .putBoolean(KEY_LISTENBRAINZ_ENABLED, false)
+            .putBoolean(KEY_LASTFM_ENABLED, false)
+            .putBoolean(KEY_RESONANCE_ENABLED, false)
+            .putInt(KEY_UI_MIGRATION_VERSION, UI_MIGRATION_VERSION)
+            .apply()
+    }
+
     private fun migrateSingleQuality() {
         val legacy = prefs.getString(KEY_QUALITY_LEGACY, null) ?: return
         prefs.edit()
@@ -2683,6 +2703,7 @@ object AppSettings {
         KEY_LOCAL_MUSIC_FOLDER_URI,
         KEY_LAST_VERSION_CODE,
         KEY_ONBOARDING_COMPLETE,
+        KEY_UI_MIGRATION_VERSION,
     )
 
     const val DEFAULT_RESONANCE_THRESHOLD_PERCENT = 45
@@ -2877,6 +2898,8 @@ object AppSettings {
     private const val KEY_DISCORD_BUTTON_2_VISIBLE = "discord_button_2_visible"
     private const val KEY_DISCORD_INFO_DISMISSED = "discord_info_dismissed"
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
+    private const val KEY_UI_MIGRATION_VERSION = "ui_migration_version"
+    private const val UI_MIGRATION_VERSION = 1
 }
 
 
