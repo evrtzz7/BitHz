@@ -42,7 +42,7 @@ buildscript {
  * release tag's alone.
  */
 extra["bitchordVersionCode"] = (project.findProperty("versionCodeOverride") as? String)?.trim()?.toIntOrNull() ?: 7
-extra["bitchordVersionName"] = "0.0.9"
+extra["bitchordVersionName"] = "0.1.0"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",

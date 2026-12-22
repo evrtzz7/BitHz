@@ -249,9 +249,9 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
         modifier = Modifier
             .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 4.dp, bottom = 22.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xFF111119))
-            .border(0.75.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp)),
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFF14141C))
+            .border(0.5.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(16.dp)),
     ) {
         links.forEachIndexed { index, link ->
             Row(

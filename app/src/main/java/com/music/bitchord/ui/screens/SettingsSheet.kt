@@ -2568,13 +2568,13 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 
 // ---- Building blocks --------------------------------------------------------
 
-internal val GroupShape = RoundedCornerShape(22.dp)
+internal val GroupShape = RoundedCornerShape(16.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 30.dp
 internal val ICON_GAP = 14.dp
 
-private val ObsidianCardBg = Color(0xFF111119)
+private val ObsidianCardBg = Color(0xFF14141C)
 private val ObsidianCardBorder = Color.White.copy(alpha = 0.07f)
 private val ObsidianDivider = Color.White.copy(alpha = 0.06f)
 
@@ -3182,28 +3182,53 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 /** The main page's list of categories: a glyph and a name each, and a chevron into it. */
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
-    SettingsGroup {
-        SettingsCategory.entries.forEachIndexed { index, category ->
-            if (index > 0) RowDivider()
-            val badgeTint = when (category) {
-                SettingsCategory.DOWNLOADS -> BadgeBlue
-                SettingsCategory.PLAYBACK -> BadgePink
-                SettingsCategory.CONTENT_PREFERENCES -> BadgeViolet
-                SettingsCategory.APPEARANCE -> BadgeIndigo
-                SettingsCategory.PERFORMANCE -> BadgeAmber
-                SettingsCategory.LOCAL_MUSIC -> BadgeEmerald
-                SettingsCategory.STORAGE -> BadgeCyan
-                SettingsCategory.NETWORK -> BadgeBlue
-                SettingsCategory.YOUR_DATA -> BadgeViolet
-                SettingsCategory.MISCELLANEOUS -> BadgeIndigo
-                SettingsCategory.LANGUAGE -> BadgeCyan
+    val sections = listOf(
+        "Reprodução e áudio" to listOf(
+            SettingsCategory.PLAYBACK,
+            SettingsCategory.CONTENT_PREFERENCES,
+        ),
+        "Aparência" to listOf(
+            SettingsCategory.APPEARANCE,
+        ),
+        "Biblioteca e armazenamento" to listOf(
+            SettingsCategory.DOWNLOADS,
+            SettingsCategory.LOCAL_MUSIC,
+            SettingsCategory.STORAGE,
+        ),
+        "Rede e dados" to listOf(
+            SettingsCategory.NETWORK,
+            SettingsCategory.YOUR_DATA,
+        ),
+        "Geral" to listOf(
+            SettingsCategory.PERFORMANCE,
+            SettingsCategory.LANGUAGE,
+            SettingsCategory.MISCELLANEOUS,
+        ),
+    )
+    sections.forEach { (header, categories) ->
+        SettingsGroup(header = header) {
+            categories.forEachIndexed { index, category ->
+                if (index > 0) RowDivider()
+                val badgeTint = when (category) {
+                    SettingsCategory.DOWNLOADS -> BadgeBlue
+                    SettingsCategory.PLAYBACK -> BadgePink
+                    SettingsCategory.CONTENT_PREFERENCES -> BadgeViolet
+                    SettingsCategory.APPEARANCE -> BadgeIndigo
+                    SettingsCategory.PERFORMANCE -> BadgeAmber
+                    SettingsCategory.LOCAL_MUSIC -> BadgeEmerald
+                    SettingsCategory.STORAGE -> BadgeCyan
+                    SettingsCategory.NETWORK -> BadgeBlue
+                    SettingsCategory.YOUR_DATA -> BadgeViolet
+                    SettingsCategory.MISCELLANEOUS -> BadgeIndigo
+                    SettingsCategory.LANGUAGE -> BadgeCyan
+                }
+                SettingsRow(
+                    icon = category.icon,
+                    iconBadgeColor = badgeTint,
+                    title = stringResource(category.title),
+                    onClick = { onOpen(category) },
+                )
             }
-            SettingsRow(
-                icon = category.icon,
-                iconBadgeColor = badgeTint,
-                title = stringResource(category.title),
-                onClick = { onOpen(category) },
-            )
         }
     }
 }
