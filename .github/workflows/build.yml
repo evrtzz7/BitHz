@@ -1,0 +1,40 @@
+name: Build BitHz Release APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK 37 & CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.22.1"
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build BitHz arm64-v8a Release APK
+        env:
+          CI: true
+        run: |
+          ./gradlew :app:assembleProdRelease -Pbitchord.bundleWear=false --no-daemon --stacktrace
+
+      - name: Upload BitHz APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BitHz-arm64-release-apk
+          path: app/build/outputs/apk/prod/release/*.apk
+          if-no-files-found: error
