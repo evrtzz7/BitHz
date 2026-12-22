@@ -13,6 +13,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -88,6 +90,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -232,14 +235,14 @@ private const val UNSUNG_ALPHA_STRIP = 0.55f
  * — so a line of quick syllables has no glow at all and a carried note lights
  * up letter by letter, which is where the light was always meant to come from.
  */
-private const val GLOW_ALPHA = 0.62f
+private const val GLOW_ALPHA = 0.56f
 
 /**
  * How far the bloom spreads off a letter. Tight, because it is a letter's worth
  * of light now rather than a word's: a wide radius on something this small is
  * a smudge behind the text instead of a glow coming off it.
  */
-private val GLOW_RADIUS = 6.dp
+private val GLOW_RADIUS = 7.dp
 
 /**
  * Room reserved inside each copy of a line for the halo to spread into.
@@ -328,7 +331,7 @@ private const val SUB_LYRIC_CLOSE_MS = 260
  * sung. Feathering it over roughly a character and a half is what turns the
  * cut back into a wavefront.
  */
-private val WIPE_FEATHER = 30.dp
+private val WIPE_FEATHER = 38.dp
 
 /**
  * How far the word being sung lifts off the line.
@@ -337,7 +340,7 @@ private val WIPE_FEATHER = 30.dp
  * words moving under the sweep, little enough that nothing appears to come
  * loose from the line it belongs to.
  */
-private val WORD_RISE = 2.dp
+private val WORD_RISE = 2.6.dp
 
 /**
  * How much further up a row is opened when it holds a word being animated
@@ -380,8 +383,8 @@ private val GAP_ROW_SPACING = 16.dp
  * only past that does the panel let go. The last entry stands for everything
  * further out, which is most of the list.
  */
-private val LINE_FALLOFF_ALPHA = floatArrayOf(1f, 0.8f, 0.7f, 0.58f, 0.46f)
-private val LINE_FALLOFF_BLUR = arrayOf(0.dp, 1.dp, 1.dp, 1.7.dp, 2.4.dp)
+private val LINE_FALLOFF_ALPHA = floatArrayOf(1f, 0.78f, 0.62f, 0.46f, 0.34f)
+private val LINE_FALLOFF_BLUR = arrayOf(0.dp, 0.8.dp, 1.4.dp, 2.0.dp, 2.6.dp)
 
 /**
  * The same falloff for a phone, where the sung line is read from the top and
@@ -391,7 +394,7 @@ private val LINE_FALLOFF_BLUR = arrayOf(0.dp, 1.dp, 1.dp, 1.7.dp, 2.4.dp)
  * last entry is still a floor, not zero — the bottom of the screen stays
  * readable at a glance.
  */
-private val LINE_FALLOFF_ALPHA_PHONE = floatArrayOf(1f, 0.74f, 0.6f, 0.48f, 0.4f, 0.34f)
+private val LINE_FALLOFF_ALPHA_PHONE = floatArrayOf(1f, 0.70f, 0.54f, 0.40f, 0.30f, 0.24f)
 
 /**
  * The shape of the page the lyrics are going to fill.
@@ -424,7 +427,9 @@ private const val SKELETON_PERIOD_MS = 1_400
 private const val BROWSING_ALPHA = 0.8f
 
 /** The playing line sits at 1; the rest sit fractionally back from it. */
-private const val INACTIVE_SCALE = 0.98f
+private const val ACTIVE_SCALE = 1.02f
+private const val INACTIVE_SCALE = 0.955f
+private val ACTIVE_LIFT = (-2).dp
 
 /** A line under a finger dips, the way a button does. */
 private const val PRESSED_SCALE = 0.96f
@@ -456,6 +461,27 @@ private const val SCROLL_LEAD_MAX_MS = 500L
  */
 private val LYRIC_EASING = CubicBezierEasing(0.41f, 0f, 0.12f, 0.99f)
 private const val LYRIC_SETTLE_MS = 400
+private val LYRIC_SCROLL_SPRING = spring<Float>(
+    dampingRatio = 0.82f,
+    stiffness = 360f,
+    visibilityThreshold = 0.5f,
+)
+private val LYRIC_FOCUS_SPRING = spring<Float>(
+    dampingRatio = 0.78f,
+    stiffness = 380f,
+    visibilityThreshold = 0.001f,
+)
+private val LYRIC_PRESS_SPEC = spring<Float>(
+    dampingRatio = Spring.DampingRatioNoBouncy,
+    stiffness = 900f,
+    visibilityThreshold = 0.001f,
+)
+private val LYRIC_SETTLE_SPRING = spring<Float>(
+    dampingRatio = 0.88f,
+    stiffness = 340f,
+    visibilityThreshold = 0.002f,
+)
+private val LYRIC_GLOW_SPEC = tween<Float>(durationMillis = 480, easing = LYRIC_EASING)
 
 /**
  * How the rows fan out as the panel moves between lines.
@@ -472,7 +498,7 @@ private const val LYRIC_SETTLE_MS = 400
  * the rows being dragged rather than following.
  */
 private const val STAGGER_STEPS = 3
-private const val STAGGER_FRACTION = 0.06f
+private const val STAGGER_FRACTION = 0.045f
 
 /** One handover: how far the panel is going, and how long it is taking. */
 private class ScrollRun(val id: Int, val delta: Float, val durationMs: Int) {
@@ -951,7 +977,7 @@ private fun SweptLyricLine(
             Text(
                 text = line.text,
                 style = style,
-                color = color,
+                color = BitHzObsidianVioletSoft,
                 maxLines = maxLines,
                 overflow = overflow,
                 modifier = glowAlphaLayer
@@ -1327,7 +1353,7 @@ private fun horizontalAt(
         if (rawNext > lineEndVisible) {
             // At or past the visible end: use the all-end edge.
             val rtl = layout.getParagraphDirection(
-                visualLine.coerceAtMost(lineEndAll).coerceIn(0, textLen - 1)
+                visualLine.coerceAtMost(lineEndAll).coerceIn(0, (textLen - 1).coerceAtLeast(0))
             ) == androidx.compose.ui.text.style.ResolvedTextDirection.Rtl
             val farLeft = layout.getLineLeft(visualLine)
             val farRight = layout.getLineRight(visualLine)
@@ -1721,18 +1747,26 @@ private fun LyricsSkeleton(modifier: Modifier = Modifier) {
                                 // frame is a fresh gradient.
                                 .drawWithCache {
                                     val full = column.toPx()
-                                    val band = full * 0.45f
-                                    val startX = -band + sweep.value * (full + band * 2)
+                                    val band = full * 0.48f
                                     val brush = Brush.horizontalGradient(
                                         colors = listOf(
-                                            Color.White.copy(alpha = 0.10f),
-                                            Color.White.copy(alpha = 0.26f),
-                                            Color.White.copy(alpha = 0.10f),
+                                            Color.White.copy(alpha = 0.08f),
+                                            BitHzObsidianVioletSoft.copy(alpha = 0.28f),
+                                            Color.White.copy(alpha = 0.08f),
                                         ),
-                                        startX = startX,
-                                        endX = startX + band,
+                                        startX = 0f,
+                                        endX = band,
                                     )
-                                    onDrawBehind { drawRect(brush) }
+                                    onDrawBehind {
+                                        drawRect(color = Color.White.copy(alpha = 0.08f))
+                                        val startX = -band + sweep.value * (full + band * 2)
+                                        translate(left = startX) {
+                                            drawRect(
+                                                brush = brush,
+                                                size = Size(band, size.height),
+                                            )
+                                        }
+                                    }
                                 },
                         )
                     }
@@ -1860,7 +1894,7 @@ internal fun LyricsPanel(
                 -1
             } else {
                 val now = clock.longValue
-                activeLyricRows(lines, now + scrollLead(lines, now)).firstOrNull() ?: -1
+                activeFocusLine(lines, now + scrollLead(lines, now))
             }
         }
     }
@@ -2028,7 +2062,7 @@ internal fun LyricsPanel(
                     // looking like the panel cannot keep up with itself.
                     listState.animateScrollBy(
                         value = distance,
-                        animationSpec = tween(durationMillis = span, easing = LYRIC_EASING),
+                        animationSpec = LYRIC_SCROLL_SPRING,
                     )
                 }
                 // Somewhere off screen — after a seek, or a long instrumental
@@ -2044,7 +2078,7 @@ internal fun LyricsPanel(
                             ?.let {
                                 listState.animateScrollBy(
                                     value = (it.offset - focusOffset(it.size)).toFloat(),
-                                    animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
+                                    animationSpec = LYRIC_SCROLL_SPRING,
                                 )
                             }
                     }
@@ -2165,7 +2199,7 @@ internal fun LyricsPanel(
                     browsing -> BROWSING_ALPHA
                     else -> falloff[step]
                 },
-                animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
+                animationSpec = LYRIC_SETTLE_SPRING,
                 label = "lyricAlpha",
             )
             if (line.isGap) {
@@ -2208,7 +2242,13 @@ internal fun LyricsPanel(
                 ) {
                 Box(
                     modifier = Modifier
-                        .blur(blur, BlurredEdgeTreatment.Unbounded)
+                        .then(
+                            if (blur > 0.dp) {
+                                Modifier.blur(blur, BlurredEdgeTreatment.Unbounded)
+                            } else {
+                                Modifier
+                            },
+                        )
                         .clip(RoundedCornerShape(10.dp))
                         // A gap is nothing to pick, so it only ever seeks — and
                         // not even that while a pick is open, where a stray tap
@@ -2292,21 +2332,23 @@ internal fun LyricsPanel(
                 val scale by animateFloatAsState(
                     targetValue = when {
                         pressed -> PRESSED_SCALE
-                        isActive -> 1f
+                        isActive -> ACTIVE_SCALE
                         else -> INACTIVE_SCALE
                     },
-                    animationSpec = tween(
-                        durationMillis = if (pressed) 120 else LYRIC_SETTLE_MS,
-                        easing = LYRIC_EASING,
-                    ),
+                    animationSpec = if (pressed) LYRIC_PRESS_SPEC else LYRIC_FOCUS_SPRING,
                     label = "lyricScale",
+                )
+                val focusLift by animateFloatAsState(
+                    targetValue = if (isActive && !pressed) 1f else 0f,
+                    animationSpec = LYRIC_FOCUS_SPRING,
+                    label = "lyricFocusLift",
                 )
                 // Apple's bloom on the line being sung. Fades in and out with
                 // the line rather than switching, so a handover is one line's
                 // light going down as the next one's comes up.
                 val glow by animateFloatAsState(
                     targetValue = if (isActive && glowing) GLOW_ALPHA else 0f,
-                    animationSpec = tween(durationMillis = 420),
+                    animationSpec = LYRIC_GLOW_SPEC,
                     label = "lyricGlow",
                 )
                 // No width held back for the swell any more: nothing draws past
@@ -2336,7 +2378,8 @@ internal fun LyricsPanel(
                         // Rows with nothing to catch up on never read the clock
                         // at all, so a handover only invalidates the handful of
                         // layers that are actually fanning out.
-                        translationY = if (staggerDelay <= 0f) {
+                        val liftPx = ACTIVE_LIFT.toPx() * focusLift
+                        translationY = liftPx + if (staggerDelay <= 0f) {
                             0f
                         } else {
                             val elapsed = since.floatValue
@@ -2350,7 +2393,13 @@ internal fun LyricsPanel(
                                 )
                         }
                     }
-                    .blur(blur, BlurredEdgeTreatment.Unbounded)
+                    .then(
+                        if (blur > 0.dp) {
+                            Modifier.blur(blur, BlurredEdgeTreatment.Unbounded)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clip(RoundedCornerShape(10.dp))
                     // The chosen lines are marked on the row itself rather
                     // than with a mark beside it: a lane down the side would
@@ -2360,7 +2409,7 @@ internal fun LyricsPanel(
                     // is picked is read against what isn't.
                     .background(
                         when {
-                            index in picked -> Color.White.copy(alpha = 0.16f)
+                            index in picked -> BitHzObsidianViolet.copy(alpha = 0.22f)
                             picking -> Color.White.copy(alpha = 0.05f)
                             else -> Color.Transparent
                         },

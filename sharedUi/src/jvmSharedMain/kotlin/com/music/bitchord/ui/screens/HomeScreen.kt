@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.Folder
@@ -679,11 +680,13 @@ private fun HomeTitle(
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.displayLarge
-    val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
+    val density = LocalDensity.current
+    val logoHeight = with(density) { (style.fontSize * LOGO_TO_FONT).toDp() }
+    val wordmarkSize = with(density) { (logoHeight * 0.80f).toSp() }
     Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
-        // The wordmark, and the year story's button right after it when there
-        // is a year to tell. Sized off the wordmark so the two keep their
-        // proportion under the system font scale.
+        // The logo mark + BitHz wordmark, and the year story's button right after
+        // it when there is a year to tell. Sized off the logo so all three keep
+        // their proportion under the system font scale.
         Row(
             modifier = Modifier.padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -696,9 +699,25 @@ private fun HomeTitle(
                     .height(logoHeight)
                     .aspectRatio(LOGO_ASPECT),
             )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "BitHz",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = wordmarkSize,
+                    lineHeight = wordmarkSize * 1.1f,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                softWrap = false,
+            )
             if (replayYear != null) {
-                Spacer(Modifier.width(14.dp))
-                ReplayYearButton(replayYear, height = logoHeight * 0.68f)
+                Spacer(Modifier.width(12.dp))
+                ReplayYearButton(
+                    replayYear,
+                    height = (logoHeight * 0.78f).coerceAtLeast(26.dp),
+                )
             }
         }
         // "Listen now" is hidden for now; the wordmark above stays.

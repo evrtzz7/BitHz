@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * The spring every open and close runs on: critically damped, so it never
@@ -30,10 +31,10 @@ import kotlin.math.abs
  * spends most of its time settling, slower and slower, into place, which is
  * where the eye is following the artwork home.
  */
-private const val SLIDE_STIFFNESS = 195f
+private const val SLIDE_STIFFNESS = 340f
 
 /** Close enough to stop, in pixels — rather than a spring's whole long tail. */
-private const val SLIDE_SETTLED_PX = 0.5f
+private const val SLIDE_SETTLED_PX = 0.75f
 
 /** How old the sheet's last movement can be and still count as its speed. */
 private const val SHEET_VELOCITY_FRESH_MS = 80f
@@ -148,7 +149,7 @@ class PlayerSheetMotion(
             sampleSheet(sheetAt)
             return 0
         }
-        return target.toInt() - sheetAt.toInt()
+        return (target - sheetAt).roundToInt()
     }
 
     private fun sampleSheet(at: Float) {

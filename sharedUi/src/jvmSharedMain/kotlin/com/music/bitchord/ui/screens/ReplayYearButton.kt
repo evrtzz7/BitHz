@@ -2,6 +2,8 @@ package com.music.bitchord.ui.screens
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.haptics.HapticsSettings
@@ -103,21 +106,27 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
         }
         rollIn.snapTo(0f)
         rollIn.animateTo(inEnd, tween(inEnd.toInt(), easing = LinearEasing))
-        while (true) {
-            delay(LOOP_PAUSE_MS)
-            rollOut.animateTo(outEnd, tween(outEnd.toInt(), easing = LinearEasing))
-            rollIn.snapTo(0f)
-            rollOut.snapTo(0f)
-            rollIn.animateTo(inEnd, tween(inEnd.toInt(), easing = LinearEasing))
-        }
     }
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val press by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "replay-year-press")
+    val press by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "replay-year-press",
+    )
     val haptics = LocalHapticFeedback.current
-    val fontSize = with(LocalDensity.current) { (height * 0.5f).toSp() }
-    val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.W900, color = Color.White, lineHeight = fontSize)
+    val fontSize = with(LocalDensity.current) { (height * 0.44f).toSp() }
+    val style = TextStyle(
+        fontSize = fontSize,
+        fontWeight = FontWeight.W800,
+        color = Color.White,
+        lineHeight = fontSize * 1.15f,
+        letterSpacing = 0.4.sp,
+    )
 
     Row(
         modifier = modifier
@@ -135,23 +144,23 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
                 badge.onOpen()
             }
             .semantics { contentDescription = badge.contentDescription }
-            .clipToBounds()
-            .padding(start = height * 0.42f, end = height * 0.3f),
+            .padding(start = height * 0.42f, end = height * 0.28f),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start,
     ) {
         glyphs.forEachIndexed { index, char ->
-            // Odd glyphs (counting from one) come from above, even from below.
             val from = if (index % 2 == 0) -1f else 1f
             Text(
                 text = char.toString(),
                 style = style,
                 maxLines = 1,
+                softWrap = false,
                 modifier = Modifier.graphicsLayer {
-                    val span = size.height + 4.dp.toPx()
+                    val span = size.height * 0.85f
                     val p = window(rollIn.value, index * GLYPH_STAGGER, GLYPH_MS)
                     val q = window(rollOut.value, index * OUT_STAGGER, OUT_MS)
                     translationY = from * span * (1f - backOut(p)) - from * span * q * q
+                    alpha = min(1f, p * 2.5f) * (1f - q)
                 },
             )
         }
@@ -170,7 +179,7 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
                 imageVector = Icons.Rounded.PlayArrow,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(height * 0.62f),
+                modifier = Modifier.size(height * 0.54f),
             )
         }
     }
@@ -180,7 +189,7 @@ private fun window(t: Float, start: Float, duration: Float): Float =
     ((t - start) / duration).coerceIn(0f, 1f)
 
 private fun backOut(x: Float): Float {
-    val c1 = 1.9f
+    val c1 = 1.2f
     val c3 = c1 + 1f
     val y = x - 1f
     return 1f + c3 * y * y * y + c1 * y * y
