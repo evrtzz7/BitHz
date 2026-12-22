@@ -44,9 +44,9 @@ jobs:
       - name: Compute versionCode
         id: version
         run: |
-          VERSION_CODE=$((GITHUB_RUN_NUMBER + 7))
+          VERSION_CODE=$((GITHUB_RUN_NUMBER + 8))
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "Using versionCode=$VERSION_CODE (versionName=0.0.7)"
+          echo "Using versionCode=$VERSION_CODE (versionName=0.0.8)"
 
       - name: Make gradlew executable
         run: chmod +x gradlew

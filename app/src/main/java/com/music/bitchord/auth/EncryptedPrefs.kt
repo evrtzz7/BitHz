@@ -41,6 +41,7 @@ internal object EncryptedPrefs {
      * fallback. Returns null when the Keystore/keyset cannot initialize or
      * read; callers must fail closed rather than write a plaintext copy.
      */
+    @Synchronized
     fun openSecure(context: Context, name: String): SharedPreferences? =
         runCatching { create(context.applicationContext, name) }.getOrNull()
 

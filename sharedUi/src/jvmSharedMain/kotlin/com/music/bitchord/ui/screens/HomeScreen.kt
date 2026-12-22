@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import com.music.bitchord.ui.components.longPressMenuClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -371,12 +372,14 @@ private fun HomeChipRow(
 @Composable
 private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
-    val fill by animateColorAsState(if (selected) ink else ink.copy(alpha = CHIP_FILL_ALPHA), label = "chipFill")
-    val label by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else ink, label = "chipLabel")
+    val fill by animateColorAsState(if (selected) Color(0xFF9D6BFF) else Color(0xFF111119), label = "chipFill")
+    val borderColor by animateColorAsState(if (selected) Color(0xFF9D6BFF) else Color.White.copy(alpha = 0.08f), label = "chipBorder")
+    val label by animateColorAsState(if (selected) Color(0xFF06060A) else ink, label = "chipLabel")
     Box(
         modifier = Modifier
             .clip(ChipShape)
             .background(fill)
+            .border(1.dp, borderColor, ChipShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,

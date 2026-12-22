@@ -97,3 +97,8 @@ internal fun Modifier.vibrantChrome(enabled: Boolean): Modifier =
             }
         }
     }
+
+/** Paleta BitHz Obsidian Violet usada fora do blend dinâmico da capa. */
+internal val BitHzObsidianViolet = Color(0xFF9D6BFF)
+internal val BitHzObsidianVioletSoft = Color(0xFFC0A2FF)
+internal val BitHzObsidianVioletSurface = Color(0xFF14101D)

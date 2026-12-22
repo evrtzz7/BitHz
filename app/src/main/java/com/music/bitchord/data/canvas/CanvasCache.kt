@@ -44,11 +44,13 @@ object CanvasCache {
 
     /** Opened once per process, alongside [com.music.bitchord.playback.AudioCache.init]. */
     fun init(context: Context) {
-        cache = SimpleCache(
+        cache = runCatching {
+            SimpleCache(
             File(context.cacheDir, "canvas"),
             LeastRecentlyUsedCacheEvictor(CACHE_LIMIT_BYTES),
             StandaloneDatabaseProvider(context),
         )
+        }.getOrNull()
     }
 
     /**

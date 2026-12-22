@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -43,7 +44,7 @@ fun libraryLinks(): List<LibraryLink> {
     val smbShare by AppSettings.smbShare.collectAsStateWithLifecycle()
     val showCacheFolder by AppSettings.showCacheFolder.collectAsStateWithLifecycle()
     val spotifyConnected by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
-    fun link(title: String, subtitle: String, browseId: String, icon: ImageVector = deviceFolderIcon(browseId) ?: Icons.Rounded.Cloud) = LibraryLink(
+    fun link(title: String, subtitle: String, browseId: String, icon: ImageVector = deviceFolderIcon(browseId) ?: Icons.Rounded.Cloud, badgeColor: Color? = deviceFolderBadgeColor(browseId)) = LibraryLink(
         item = ShelfItem(
             title = title,
             subtitle = subtitle,
@@ -52,6 +53,7 @@ fun libraryLinks(): List<LibraryLink> {
             browseId = browseId,
         ),
         icon = icon,
+        badgeColor = badgeColor,
     )
     return listOfNotNull(
         link(
@@ -88,7 +90,7 @@ fun libraryLinks(): List<LibraryLink> {
             stringResource(R.string.spotify),
             stringResource(R.string.spotify_library_subtitle),
             SPOTIFY_BROWSE_ID,
-        ).takeIf { spotifyConnected.isNotBlank() }?.copy(logo = Res.drawable.spotify_logo),
+        ).takeIf { spotifyConnected.isNotBlank() }?.copy(logo = Res.drawable.spotify_logo, badgeColor = Color(0xFF1DB954)),
     )
 }
 
@@ -163,4 +165,15 @@ fun LibraryReplayEntry(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
         )
     }
+}
+
+/** Badge square tint for each device folder row in the Library card. */
+fun deviceFolderBadgeColor(browseId: String): Color = when (browseId) {
+    "local:downloads" -> Color(0xFF9D6BFF)
+    "local:all" -> Color(0xFF3B82F6)
+    CACHE_FOLDER_BROWSE_ID -> Color(0xFFF59E0B)
+    com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID -> Color(0xFF06B6D4)
+    com.music.bitchord.data.smb.SmbConfig.BROWSE_ID -> Color(0xFF6366F1)
+    SPOTIFY_BROWSE_ID -> Color(0xFF1DB954)
+    else -> Color(0xFF9D6BFF)
 }

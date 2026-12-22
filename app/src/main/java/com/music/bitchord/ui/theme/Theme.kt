@@ -22,66 +22,60 @@ import com.music.bitchord.data.settings.AppFont
 
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
-val AccentRed = Color(0xFFFA2D48)
+// BitHz Obsidian Violet — identidade visual própria (OLED obsidian + violeta elétrico).
+val BitHzObsidian = Color(0xFF06060A)
+val BitHzSurface = Color(0xFF111119)
+val BitHzSurfaceElevated = Color(0xFF191924)
+val BitHzHairline = Color.White.copy(alpha = 0.07f)
+val BitHzHairlineSubtle = Color.White.copy(alpha = 0.06f)
+val BitHzHairlineStrong = Color.White.copy(alpha = 0.08f)
+
+val BitHzViolet = Color(0xFF9D6BFF)       // Acento primário exclusivo BitHz
+val BitHzVioletLight = Color(0xFFC0A2FF)  // Acento secundário
+val BitHzVioletGlow = Color(0xFF7A42FF)   // Glow sutil / tertiary
+
+val BitHzTextPrimary = Color(0xFFF5F5FA)
+val BitHzTextSecondary = Color(0xFF9B9BB0)
+
+// Alias temporário de compatibilidade (ReplayScreen / ReplayStories importam AccentRed).
+@Deprecated("Use BitHzViolet", ReplaceWith("BitHzViolet"))
+val AccentRed = BitHzViolet
 
 private val DarkColors = darkColorScheme(
-    primary = Color.White,
-    onPrimary = Color.Black,
-    background = Color.Black,
-    onBackground = Color.White,
-    surface = Color(0xFF0D0D0F),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF1C1C1E),
-    onSurfaceVariant = Color(0xFF8E8E93),
-    outline = Color(0xFF2C2C2E),
+    primary = BitHzViolet,
+    onPrimary = BitHzObsidian,
+    primaryContainer = BitHzVioletGlow.copy(alpha = 0.22f),
+    onPrimaryContainer = BitHzVioletLight,
+    secondary = BitHzVioletLight,
+    onSecondary = BitHzObsidian,
+    tertiary = BitHzVioletGlow,
+    onTertiary = BitHzTextPrimary,
+    background = BitHzObsidian,
+    onBackground = BitHzTextPrimary,
+    surface = BitHzSurface,
+    onSurface = BitHzTextPrimary,
+    surfaceVariant = BitHzSurfaceElevated,
+    onSurfaceVariant = BitHzTextSecondary,
+    outline = BitHzHairline,
+    outlineVariant = BitHzHairlineSubtle,
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color.Black,
+    primary = Color(0xFF6B3FD6),
     onPrimary = Color.White,
-    background = Color.White,
-    onBackground = Color.Black,
-    surface = Color(0xFFF7F7F9),
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF6E6E73),
-    outline = Color(0xFFE5E5EA),
+    secondary = BitHzViolet,
+    onSecondary = BitHzObsidian,
+    tertiary = BitHzVioletGlow,
+    onTertiary = Color.White,
+    background = Color(0xFFF7F7FC),
+    onBackground = Color(0xFF0E0E14),
+    surface = Color.White,
+    onSurface = Color(0xFF0E0E14),
+    surfaceVariant = Color(0xFFEEEEF6),
+    onSurfaceVariant = Color(0xFF5A5A6E),
+    outline = Color(0xFF0E0E14).copy(alpha = 0.08f),
 )
 
-/**
- * SF Pro Display, the face Apple Music itself is set in, drawn one weight
- * lighter than it is asked for.
- *
- * Measured against Apple Music's own screens, every weight here came out a
- * cut heavier than the same text there: its titles are Semibold where these
- * asked for Bold, its metadata Medium where these asked for Semibold. The
- * shift is made once, in the family, so it reaches the type scale and every
- * weight set in place alike and keeps the steps between them: Heavy draws
- * Bold, Bold draws Semibold, Semibold draws Medium, Medium draws Regular.
- * Regular stays Regular — no lighter cut is bundled, and Apple's body text is
- * Regular too. A FontWeight in this app therefore names the step it sits at in
- * the scale, not the cut it draws.
- *
- * Compose synthesises nothing, so a weight outside these falls back to the
- * nearest one listed.
- */
-val SFProDisplay = FontFamily(
-    Font(R.font.sf_pro_display_regular, FontWeight.W400),
-    Font(R.font.sf_pro_display_regular, FontWeight.W500),
-    Font(R.font.sf_pro_display_medium, FontWeight.W600),
-    Font(R.font.sf_pro_display_semibold, FontWeight.W700),
-    Font(R.font.sf_pro_display_bold, FontWeight.W800),
-)
-
-/*
- * Letter spacing measured off Apple Music's own screens: the spacing the
- * bundled Display cut needs, at the weight it draws, to set a line to the
- * width Apple sets it. Apple sets text under 20pt in SF Pro Text, which is
- * spaced looser than Display, so the small sizes open up — about +0.25 to
- * +0.4 at 12 to 14 — and the spacing closes as the size grows, to just under
- * nothing for semibold titles at 18 to 24. The large titles had nothing to
- * measure against and follow the same trend.
- */
 private val BitChordTypography = Typography(
     displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.5).sp),
     headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.4).sp),

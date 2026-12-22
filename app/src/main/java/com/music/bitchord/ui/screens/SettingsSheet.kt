@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -144,6 +145,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -2566,11 +2568,54 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 
 // ---- Building blocks --------------------------------------------------------
 
-internal val GroupShape = RoundedCornerShape(14.dp)
+internal val GroupShape = RoundedCornerShape(22.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
-internal val ICON_SIZE = 22.dp
+internal val ICON_SIZE = 30.dp
 internal val ICON_GAP = 14.dp
+
+private val ObsidianCardBg = Color(0xFF111119)
+private val ObsidianCardBorder = Color.White.copy(alpha = 0.07f)
+private val ObsidianDivider = Color.White.copy(alpha = 0.06f)
+
+private val BadgeViolet = Color(0xFF8B5CF6)
+private val BadgeBlue = Color(0xFF3B82F6)
+private val BadgeEmerald = Color(0xFF10B981)
+private val BadgeAmber = Color(0xFFF59E0B)
+private val BadgePink = Color(0xFFEC4899)
+private val BadgeCyan = Color(0xFF06B6D4)
+private val BadgeIndigo = Color(0xFF6366F1)
+
+@Composable
+internal fun SettingsIconBadge(
+    color: Color,
+    icon: ImageVector? = null,
+    iconPainter: Painter? = null,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(ICON_SIZE)
+            .clip(RoundedCornerShape(8.dp))
+            .background(color),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            iconPainter != null -> Icon(
+                painter = iconPainter,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+            icon != null -> Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
 
 /** Where a row's text starts — dividers are inset to match, as on iOS. */
 internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
@@ -2689,12 +2734,27 @@ private inline fun SearchableSettingsGroup(
  */
 @Composable
 internal fun SettingsPageTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.displayLarge,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
-    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 14.dp),
+    ) {
+        Text(
+            text = "BITHZ",
+            style = MaterialTheme.typography.labelSmall,
+            color = Color(0xFF9D6BFF),
+            letterSpacing = 1.6.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.displayLarge,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.6).sp,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
 }
 
 /**
@@ -2729,7 +2789,8 @@ internal fun SettingsGroup(
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
             .clip(GroupShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(ObsidianCardBg)
+            .border(width = 0.75.dp, color = ObsidianCardBorder, shape = GroupShape),
     ) {
         content()
     }
@@ -2752,7 +2813,7 @@ internal fun RowDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = TEXT_INSET),
         thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
+        color = ObsidianDivider,
     )
 }
 
@@ -2804,6 +2865,7 @@ internal fun SettingsRow(
     enabled: Boolean = true,
     iconPainter: Painter? = null,
     iconContent: (@Composable () -> Unit)? = null,
+    iconBadgeColor: Color = BadgeIndigo,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -2819,19 +2881,9 @@ internal fun SettingsRow(
         if (iconContent != null) {
             iconContent()
         } else if (iconPainter != null) {
-            Icon(
-                painter = iconPainter,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(ICON_SIZE),
-            )
+            SettingsIconBadge(color = iconBadgeColor, iconPainter = iconPainter)
         } else if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(ICON_SIZE),
-            )
+            SettingsIconBadge(color = iconBadgeColor, icon = icon)
         }
         Spacer(Modifier.width(ICON_GAP))
         Column(Modifier.weight(1f)) {
@@ -3133,8 +3185,22 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     SettingsGroup {
         SettingsCategory.entries.forEachIndexed { index, category ->
             if (index > 0) RowDivider()
+            val badgeTint = when (category) {
+                SettingsCategory.DOWNLOADS -> BadgeBlue
+                SettingsCategory.PLAYBACK -> BadgePink
+                SettingsCategory.CONTENT_PREFERENCES -> BadgeViolet
+                SettingsCategory.APPEARANCE -> BadgeIndigo
+                SettingsCategory.PERFORMANCE -> BadgeAmber
+                SettingsCategory.LOCAL_MUSIC -> BadgeEmerald
+                SettingsCategory.STORAGE -> BadgeCyan
+                SettingsCategory.NETWORK -> BadgeBlue
+                SettingsCategory.YOUR_DATA -> BadgeViolet
+                SettingsCategory.MISCELLANEOUS -> BadgeIndigo
+                SettingsCategory.LANGUAGE -> BadgeCyan
+            }
             SettingsRow(
                 icon = category.icon,
+                iconBadgeColor = badgeTint,
                 title = stringResource(category.title),
                 onClick = { onOpen(category) },
             )

@@ -224,7 +224,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         if (AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)) {
             SingletonImageLoader.get(this).let { loader ->
                 loader.memoryCache?.clear()
-                loader.diskCache?.clear()
+                CoroutineScope(Dispatchers.IO).launch { runCatching { loader.diskCache?.clear() } }
             }
         }
         recordInit.join()
@@ -392,6 +392,13 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             AppCompatDelegate.setApplicationLocales(
                 androidx.core.os.LocaleListCompat.forLanguageTags(replacement),
             )
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            runCatching { SingletonImageLoader.get(this).memoryCache?.clear() }
         }
     }
 }
