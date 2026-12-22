@@ -4,11 +4,21 @@
 
 ### Reprodutor de música open source para Android com visual limpo, áudio em alta qualidade e foco em fluidez.
 
-[[https://img.shields.io/github/v/release/evrtzz7/BitHz?style=for-the-badge&color=9D6BFF&label=Release]](https://github.com/evrtzz7/BitHz/releases/latest)
-[[https://img.shields.io/github/downloads/evrtzz7/BitHz/total?style=for-the-badge&color=6B3FD6&label=Downloads]](https://github.com/evrtzz7/BitHz/releases)
-[[https://img.shields.io/github/license/evrtzz7/BitHz?style=for-the-badge&color=1DB954&label=Licen%C3%A7a]](LICENSE)
-[[https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white]](https://github.com/evrtzz7/BitHz/releases/latest)
-[[https://img.shields.io/badge/ABI-arm64--v8a-191924?style=for-the-badge]](https://github.com/evrtzz7/BitHz/releases/latest)
+<a href="https://github.com/evrtzz7/BitHz/releases/latest">
+  <img src="https://img.shields.io/github/v/release/evrtzz7/BitHz?style=for-the-badge&color=9D6BFF&label=Release" alt="Última release">
+</a>
+<a href="https://github.com/evrtzz7/BitHz/releases">
+  <img src="https://img.shields.io/github/downloads/evrtzz7/BitHz/total?style=for-the-badge&color=6B3FD6&label=Downloads" alt="Downloads">
+</a>
+<a href="LICENSE">
+  <img src="https://img.shields.io/github/license/evrtzz7/BitHz?style=for-the-badge&color=1DB954&label=Licen%C3%A7a" alt="Licença">
+</a>
+<a href="https://github.com/evrtzz7/BitHz/releases/latest">
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8.0+">
+</a>
+<a href="https://github.com/evrtzz7/BitHz/releases/latest">
+  <img src="https://img.shields.io/badge/ABI-arm64--v8a-191924?style=for-the-badge" alt="arm64-v8a">
+</a>(https://github.com/evrtzz7/BitHz/releases/latest)
 
 <br>
 
