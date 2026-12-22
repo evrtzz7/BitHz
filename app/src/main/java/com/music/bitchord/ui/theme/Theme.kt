@@ -65,7 +65,13 @@ private val LightColors = lightColorScheme(
  * Compose synthesises nothing, so a weight outside these falls back to the
  * nearest one listed.
  */
-val SFProDisplay = FontFamily.Default
+val SFProDisplay = FontFamily(
+    Font(R.font.sf_pro_display_regular, FontWeight.W400),
+    Font(R.font.sf_pro_display_regular, FontWeight.W500),
+    Font(R.font.sf_pro_display_medium, FontWeight.W600),
+    Font(R.font.sf_pro_display_semibold, FontWeight.W700),
+    Font(R.font.sf_pro_display_bold, FontWeight.W800),
+)
 
 /*
  * Letter spacing measured off Apple Music's own screens: the spacing the
@@ -93,7 +99,13 @@ private val BitChordTypography = Typography(
  * weight a cut lighter: each weight draws its own cut, Heavy included. Kept for
  * [AppFont.LEGACY].
  */
-val SFProDisplayLegacy = FontFamily.Default
+val SFProDisplayLegacy = FontFamily(
+    Font(R.font.sf_pro_display_regular, FontWeight.W400),
+    Font(R.font.sf_pro_display_medium, FontWeight.W500),
+    Font(R.font.sf_pro_display_semibold, FontWeight.W600),
+    Font(R.font.sf_pro_display_bold, FontWeight.W700),
+    Font(R.font.sf_pro_display_heavy, FontWeight.W800),
+)
 
 // Heavy, tight typography — the original scale [AppFont.LEGACY] restores.
 private val LegacyTypography = Typography(
@@ -112,7 +124,13 @@ private val LegacyTypography = Typography(
  * Vazirmatn for Persian UI, where SF Pro Display lacks Arabic-script glyphs.
  * Letter spacing stays at 0 so cursive Persian letters stay joined cleanly.
  */
-val Vazirmatn = FontFamily.Default
+val Vazirmatn = FontFamily(
+    Font(R.font.vazirmatn_regular, FontWeight.W400),
+    Font(R.font.vazirmatn_medium, FontWeight.W500),
+    Font(R.font.vazirmatn_semibold, FontWeight.W600),
+    Font(R.font.vazirmatn_bold, FontWeight.W700),
+    Font(R.font.vazirmatn_extrabold, FontWeight.W800),
+)
 
 private val VazirmatnTypography = Typography(
     displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp),

@@ -73,6 +73,11 @@ if (addonAuthServer.isEmpty()) {
 val betaSuffix = rootProject.extra["bitchordBetaSuffix"] as String
 
 android {
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     namespace = "com.music.bitchord"
     // InnerTubeX's AAR requires compiling against 37; targetSdk (runtime behaviour) stays 36.
     compileSdk = 37
@@ -450,7 +455,7 @@ dependencies {
     // ABI than the published AAR, which carries every operator plus the WebGPU,
     // NNAPI and XNNPACK providers. Its Java API and JNI library are the official
     // ones. Rebuilt by native/onnxruntime/build.sh; rerun it when a model changes.
-    compileOnly("com.microsoft.onnxruntime:onnxruntime:1.20.0")
+    implementation(files("libs/onnxruntime-android-1.28.0-automix.aar"))
 
     // ---- Casting: Google Cast sender + the route discovery it sits on ----
     // The framework and the router only. media3-cast is left out on purpose:

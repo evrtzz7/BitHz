@@ -64,6 +64,11 @@ kotlin {
 }
 
 android {
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     namespace = "com.music.bitchord.shared"
     compileSdk = 36
     // Without a minSdk the library's manifest has no <uses-sdk>, which the

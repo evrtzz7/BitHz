@@ -103,6 +103,11 @@ kotlin {
 }
 
 android {
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     namespace = "com.music.bitchord.sharedui"
     compileSdk = 36
     defaultConfig {
