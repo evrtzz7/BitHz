@@ -487,7 +487,7 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
 
-            SearchableSettingsGroup(search) {
+            SearchableSettingsGroup(search, header = "Conta") {
                 val accountTitle = stringResource(R.string.account_integrations)
                 // What the row opens is the scrobbling screen, so the services it
                 // signs into are worth typing at this field even though none of
@@ -541,7 +541,7 @@ fun SettingsScreen(
             // above lists that as the module's own row now. Lossless itself is no
             // longer a setting at all — see
             // [SourceResolver.requestForNow][com.music.bitchord.data.sources.SourceResolver.requestForNow].
-            SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
+            SearchableSettingsGroup(search, header = "Áudio") {
                 val sourceTitle = stringResource(R.string.source)
                 val sourceSubtitle = stringResource(R.string.sources_subtitle)
                 row(sourceTitle, sourceSubtitle, "addon", "lossless") {
@@ -3191,7 +3191,7 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     val sections = listOf(
-        "Reprodução e áudio" to listOf(
+        "Reprodução" to listOf(
             SettingsCategory.PLAYBACK,
             SettingsCategory.CONTENT_PREFERENCES,
         ),
@@ -3202,13 +3202,11 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
             SettingsCategory.DOWNLOADS,
             SettingsCategory.LOCAL_MUSIC,
             SettingsCategory.STORAGE,
-        ),
-        "Rede e dados" to listOf(
-            SettingsCategory.NETWORK,
             SettingsCategory.YOUR_DATA,
         ),
         "Geral" to listOf(
             SettingsCategory.PERFORMANCE,
+            SettingsCategory.NETWORK,
             SettingsCategory.LANGUAGE,
             SettingsCategory.MISCELLANEOUS,
         ),

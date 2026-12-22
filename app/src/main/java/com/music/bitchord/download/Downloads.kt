@@ -165,6 +165,9 @@ object Downloads {
      */
     private val running = LinkedHashMap<String, Job?>()
 
+    @Volatile
+    private var enqueueEpoch = 0L
+
     /**
      * Where the decision to accept a download is made.
      *
@@ -307,10 +310,15 @@ object Downloads {
         // itself is still mutated under [lock], so two fast taps for one track
         // still resolve to one download.
         val app = context.applicationContext
-        enqueueScope.launch { enqueueNow(app, song, from) }
+        val epoch = enqueueEpoch
+        enqueueScope.launch {
+            if (enqueueEpoch != epoch) return@launch
+            enqueueNow(app, song, from, epoch)
+        }
     }
 
-    private fun enqueueNow(app: Context, song: Song, from: String?) {
+    private fun enqueueNow(app: Context, song: Song, from: String?, epoch: Long = enqueueEpoch) {
+        if (enqueueEpoch != epoch) return
         val id = song.videoId
         // A track already on disk is never re-queued: re-tapping Download is a
         // no-op, not a second file with a second format or a second row.
@@ -330,6 +338,7 @@ object Downloads {
             return
         }
         synchronized(lock) {
+            if (enqueueEpoch != epoch) return
             if (id in pending || id in running) return
             pending[id] = song
             // Persist before scheduling. A process death between these two
@@ -401,6 +410,8 @@ object Downloads {
     fun cancel(videoId: String) {
         val job = synchronized(lock) {
             pending.remove(videoId)
+            pendingJobs.remove(videoId)
+            persistPendingLocked()
             if (videoId !in running) return@synchronized null
             running.remove(videoId)
         }
@@ -410,6 +421,25 @@ object Downloads {
         // check on, so it leaves the manager rather than sitting in it as a
         // permanent "cancelled" row.
         DownloadSession.forget(videoId)
+    }
+
+    fun cancelAll() {
+        val (ids, jobs) = synchronized(lock) {
+            enqueueEpoch++
+            val allIds = (pending.keys + running.keys + _active.value.keys).toSet()
+            val activeJobs = running.values.filterNotNull()
+            pending.clear()
+            pendingJobs.clear()
+            running.clear()
+            persistPendingLocked()
+            allIds to activeJobs
+        }
+        fromCache.clear()
+        jobs.forEach { it.cancel() }
+        ids.forEach { id ->
+            clear(id)
+            DownloadSession.forget(id)
+        }
     }
 
     /**
@@ -1190,6 +1220,11 @@ object Downloads {
 
     internal suspend fun run(context: Context, song: Song) = withContext(Dispatchers.IO) {
         val id = song.videoId
+        if (synchronized(lock) { id !in running }) {
+            clear(id)
+            DownloadSession.forget(id)
+            return@withContext
+        }
         _active.update { it + (id to DownloadState.Running(0f)) }
         DownloadSession.running(id, 0f)
 
@@ -1202,6 +1237,7 @@ object Downloads {
                 return@withContext
             } catch (e: CancellationException) {
                 clear(id)
+                DownloadSession.forget(id)
                 throw e
             } catch (e: Exception) {
                 val retryable = attempt + 1 < maxTrackAttempts && e.isRetryableDownloadError()
@@ -1383,9 +1419,11 @@ object Downloads {
                 val manifest = route.offlineHls
                 if (manifest != null) {
                     val onSegment: (Long, Long) -> Unit = { written, total ->
-                        val fraction = if (total > 0L) (written.toFloat() / total).coerceIn(0f, 1f) else 0f
-                        _active.update { it + (id to DownloadState.Running(fraction)) }
-                        DownloadSession.running(id, fraction)
+                        if (synchronized(lock) { id in running }) {
+                            val fraction = if (total > 0L) (written.toFloat() / total).coerceIn(0f, 1f) else 0f
+                            _active.update { it + (id to DownloadState.Running(fraction)) }
+                            DownloadSession.running(id, fraction)
+                        }
                     }
                     val savedUri = if (manifest.dash) {
                         OfflineDash.save(
@@ -1422,9 +1460,11 @@ object Downloads {
                 destination.openStream().use { sink ->
                     var checkedAt = 0L
                     route.write(sink) { written, total ->
-                        val fraction = if (total > 0L) (written.toFloat() / total).coerceIn(0f, 1f) else 0f
-                        _active.update { it + (id to DownloadState.Running(fraction)) }
-                        DownloadSession.running(id, fraction)
+                        if (synchronized(lock) { id in running }) {
+                            val fraction = if (total > 0L) (written.toFloat() / total).coerceIn(0f, 1f) else 0f
+                            _active.update { it + (id to DownloadState.Running(fraction)) }
+                            DownloadSession.running(id, fraction)
+                        }
                         // The length is known here, so the remainder is exact
                         // rather than estimated: this is the one place a doomed
                         // transfer can be stopped with a real number to report.

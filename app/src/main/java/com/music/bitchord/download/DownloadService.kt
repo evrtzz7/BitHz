@@ -79,7 +79,7 @@ class DownloadService : Service() {
             // Records the id without starting a drain: this request is the user
             // asking for everything in flight to stop.
             supervisor.onStartCommand(startId, drain = false)
-            Downloads.active.value.keys.toList().forEach(Downloads::cancel)
+            Downloads.cancelAll()
             supervisor.cancelAll()
             return START_NOT_STICKY
         }
@@ -147,8 +147,12 @@ class DownloadService : Service() {
             // loop without taking the rest of the queue with it.
             val job = scope.launch { Downloads.run(this@DownloadService, song) }
             Downloads.onRunning(song.videoId, job)
-            job.join()
-            Downloads.onIdle(song.videoId)
+            try {
+                job.join()
+            } finally {
+                if (job.isActive) job.cancel()
+                Downloads.onIdle(song.videoId)
+            }
         }
     }
 

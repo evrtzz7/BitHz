@@ -5,6 +5,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -265,7 +266,7 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 54.dp)
-                    .instantPressClickable(shape = RoundedCornerShape(12.dp), onClick = { onClick(link.item) }, pressedScale = 0.98f)
+                    .instantPressClickable(shape = RectangleShape, onClick = { onClick(link.item) }, pressedScale = 0.98f)
                     .padding(horizontal = PAGE_GUTTER),
             ) {
                 val iconTint = link.badgeColor ?: MaterialTheme.colorScheme.primary
