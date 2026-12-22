@@ -127,7 +127,7 @@ android {
     // The phone <-> watch protocol, one file shared with the watch app so the
     // two cannot drift. See wearos/protocol/.../WearProtocol.kt.
     sourceSets {
-        getByName("main") { // WearProtocol.kt moved into app/src/main/java/com/music/bitchord/wear/ }
+        getByName("main") { /* WearProtocol.kt moved into app/src/main/java/com/music/bitchord/wear/ */ }
     }
 
     externalNativeBuild {
