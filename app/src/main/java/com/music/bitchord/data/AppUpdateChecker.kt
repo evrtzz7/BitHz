@@ -120,8 +120,8 @@ object AppUpdateChecker {
         val asset: UpdateAsset?,
     )
 
-    suspend fun check(): UpdateInfo? = withContext(Dispatchers.IO) {
-        if (RELEASE_REPOS.isEmpty()) return@withContext null
+    suspend fun check() = withContext(Dispatchers.IO) {
+        if (RELEASE_REPOS.isEmpty()) return@withContext Result.success(Unit)
         runCatching {
             val prefix = BuildConfig.UPDATE_APK_PREFIX
             val abis = Build.SUPPORTED_ABIS.toList()
