@@ -268,7 +268,7 @@ object StreamResolver {
      * four-second start into twenty-six; at five, the same stall costs about
      * six seconds all in.
      */
-    private const val EXTRACTOR_TIMEOUT_SECONDS = 5L
+    private const val EXTRACTOR_TIMEOUT_SECONDS = 15L
 
     /**
      * @return a directly streamable URL that has been proven to serve bytes,
@@ -771,7 +771,7 @@ object StreamResolver {
     fun mediaHeadersFor(url: String): Map<String, String> =
         InnerTubeXResolver.headersFor(url) ?: PlayerClient.forStreamUrl(url).mediaHeaders()
 
-    private const val INNERTUBEX_ATTEMPTS = 3
+    private const val INNERTUBEX_ATTEMPTS = 4
 
     /**
      * How long the first ask has before a second starts beside it. A healthy
@@ -1078,7 +1078,7 @@ object StreamResolver {
                     response.code !in 200..299 && response.code != 416 -> Probe.UNREACHABLE
                     // A refusal dressed as a success: an error page, or the
                     // consent/captcha interstitial, rather than audio.
-                    contentType?.startsWith("audio/") != true -> Probe.REFUSED
+                    contentType != null && contentType.isNotBlank() && !contentType.startsWith("audio/", ignoreCase = true) && !contentType.equals("application/octet-stream", ignoreCase = true) -> Probe.REFUSED
                     // Headers can arrive long before a body that never does —
                     // exactly the shaping this whole path exists to sidestep.
                     // Insisting on the bytes is the point: a trickle that
@@ -1128,7 +1128,7 @@ object StreamResolver {
             .build()
     }
 
-    private const val PROBE_TIMEOUT_SECONDS = 6L
+    private const val PROBE_TIMEOUT_SECONDS = 10L
 
     /** Where googlevideo stops authorising some clients' URLs (InnerTubeX: "CDN 403 after 1 MiB"). */
     private const val AUTH_BOUNDARY_BYTES = 1024L * 1024

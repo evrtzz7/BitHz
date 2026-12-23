@@ -208,7 +208,12 @@ object InnerTubeXResolver {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** What each minted URL was, so its fetch can be dressed and its refusal attributed. */
-    private val minted = ConcurrentHashMap<String, Extracted>()
+    private val minted = java.util.Collections.synchronizedMap(
+        object : LinkedHashMap<String, Extracted>(MAX_REMEMBERED, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Extracted>?): Boolean =
+                size > MAX_REMEMBERED
+        }
+    )
 
     /** Clients refused a track mid-playback, by videoId, and until when. */
     private val excluded = ConcurrentHashMap<String, ConcurrentHashMap<String, Long>>()
@@ -322,7 +327,6 @@ object InnerTubeXResolver {
             profileId = stream.profileId,
             headers = stream.headers,
         )
-        if (minted.size >= MAX_REMEMBERED) minted.clear()
         minted[extracted.url] = extracted
         return extracted
     }
@@ -552,7 +556,7 @@ object InnerTubeXResolver {
         PlaybackClientCatalog.manifests.filter { it.client.loginSupported }.mapTo(HashSet()) { it.id }
     }
     private const val SIGNED_IN_PAUSE_MS = 30 * 60 * 1000L
-    private const val MAX_REMEMBERED = 64
+    private const val MAX_REMEMBERED = 256
     /** Off the cold-start path; the first tap on a track is rarely sooner. */
     private const val WARM_DELAY_MS = 2_000L
     private const val KEPT_PLAYERS = 3
