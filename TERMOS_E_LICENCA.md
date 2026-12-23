@@ -64,7 +64,6 @@ Em nenhuma hipótese os autores, mantenedores ou colaboradores do BitHz serão r
 
 Contribuições são bem-vindas por pull request ou issue no repositório oficial:
 - Issues e sugestões: https://github.com/evrtzz7/BitHz/issues/new
-- Contato do mantenedor: `evertonalbuquerque2023@gmail.com`
 
 Ao enviar um pull request para o BitHz, você concorda em licenciar sua contribuição sob os mesmos termos **GPL-3.0** adotados pelo projeto.
 
