@@ -108,7 +108,7 @@ android {
         abortOnError = false
     }
 
-    namespace = "com.music.bitchord.sharedui"
+    namespace = "com.bithz.sharedui"
     compileSdk = 36
     defaultConfig {
         minSdk = 26
@@ -117,6 +117,6 @@ android {
 
 compose.resources {
     publicResClass = true
-    packageOfResClass = "com.music.bitchord.sharedui.resources"
+    packageOfResClass = "com.bithz.sharedui.resources"
     generateResClass = always
 }

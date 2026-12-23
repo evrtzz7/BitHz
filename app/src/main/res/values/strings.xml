@@ -271,6 +271,8 @@
     <string name="in_use">In use</string>
     <string name="blocking">Blocking</string>
     <string name="crossfade">Crossfade</string>
+    <string name="crossfade_on_skip">Crossfade on next/previous</string>
+    <string name="crossfade_on_skip_subtitle">Fades into the song you skip to while keeping playback smooth</string>
     <string name="crossfade_subtitle">Blends one track into the next</string>
     <string name="automix">Automix</string>
     <string name="automix_art_transition">Art transition</string>

@@ -205,6 +205,8 @@
     <string name="in_use">Em uso</string>
     <string name="blocking">Bloqueando</string>
     <string name="crossfade">Fade cruzado</string>
+    <string name="crossfade_on_skip">Fade cruzado ao avançar/voltar</string>
+    <string name="crossfade_on_skip_subtitle">Faz transição suave ao pular música</string>
     <string name="crossfade_subtitle">Mescla uma faixa com a próxima</string>
     <string name="automix">Automix</string>
     <string name="automix_overview">Visão geral do Automix</string>
@@ -677,7 +679,7 @@
         <item quantity="other">%1$d falharam</item>
     </plurals>
     <plurals name="all_songs_downloaded">
-        <item quantity="one">Todas as %1$d música baixada</item>
+        <item quantity="one">%1$d música baixada</item>
         <item quantity="other">Todas as %1$d músicas baixadas</item>
     </plurals>
     <plurals name="hour_count">

@@ -46,7 +46,7 @@ jobs:
         run: |
           VERSION_CODE=$((GITHUB_RUN_NUMBER + 8))
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "Using versionCode=$VERSION_CODE (versionName=0.1.8)"
+          echo "Using versionCode=$VERSION_CODE (versionName=0.2.0)"
 
       - name: Make gradlew executable
         run: chmod +x gradlew
@@ -58,7 +58,7 @@ jobs:
           BITHZ_KEY_ALIAS: ${{ secrets.BITHZ_KEY_ALIAS }}
           BITHZ_KEY_PASSWORD: ${{ secrets.BITHZ_KEY_PASSWORD }}
         run: |
-          ./gradlew :app:assembleProdRelease -Pbitchord.bundleWear=false -PversionCodeOverride="${{ steps.version.outputs.code }}" --no-daemon --stacktrace
+          ./gradlew :app:assembleProdRelease -Pbithz.bundleWear=false -PversionCodeOverride="${{ steps.version.outputs.code }}" --no-daemon --stacktrace
 
       - name: Verify APK signature
         run: |
