@@ -360,6 +360,42 @@ object SpotifyLibrary {
     }
 
     /** Adds or removes a track from Liked Songs via PUT/DELETE /v1/me/library?uris=... */
+    /** Searches tracks directly on Spotify Web API for the playlist "+ Add" sheet. */
+    suspend fun searchTracks(query: String, limit: Int = 20): List<SpotifyTrack> = withContext(Dispatchers.IO) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return@withContext emptyList()
+        val encoded = java.net.URLEncoder.encode(trimmed, "UTF-8")
+        val capped = limit.coerceIn(1, 30)
+        val responseText = restRequest(
+            method = "GET",
+            url = "$WEB_API/search?q=$encoded&type=track&limit=$capped",
+            bodyBytes = null,
+            contentType = null,
+        )
+        val root = json.parseToJsonElement(responseText).jsonObject
+        val items = root.obj("tracks")?.arr("items").orEmpty()
+        items.mapNotNull { el ->
+            val obj = el.jsonObject
+            val id = obj.str("id") ?: return@mapNotNull null
+            val title = obj.str("name").orEmpty()
+            if (title.isBlank()) return@mapNotNull null
+            val artist = obj.arr("artists").orEmpty()
+                .mapNotNull { it.jsonObject.str("name")?.takeIf(String::isNotBlank) }
+                .joinToString(", ")
+            val album = obj.obj("album")
+            val imageUrl = album?.arr("images")?.firstOrNull()?.jsonObject?.str("url")
+            val durationMs = obj.int("duration_ms") ?: 0
+            SpotifyTrack(
+                id = id,
+                title = title,
+                artist = artist,
+                album = album?.str("name"),
+                durationMs = durationMs,
+                imageUrl = imageUrl,
+            )
+        }
+    }
+
     suspend fun setTrackLiked(trackId: String, liked: Boolean) = withContext(Dispatchers.IO) {
         val uri = toTrackUri(trackId)
         val encoded = java.net.URLEncoder.encode(uri, "UTF-8")
@@ -396,11 +432,18 @@ object SpotifyLibrary {
                 onAuthExpired?.invoke()
                 return restRequest(method, url, bodyBytes, contentType, retried = true)
             }
+            if (response.code == 429 && !retried) {
+                val waitSec = response.header("Retry-After")?.toLongOrNull()?.coerceIn(1L, 4L) ?: 2L
+                kotlinx.coroutines.delay(waitSec * 1000L)
+                return restRequest(method, url, bodyBytes, contentType, retried = true)
+            }
             if (!response.isSuccessful) {
-                val hint = if (response.code == 401 || response.code == 403) {
-                    " (permissão negada pelo Spotify para a sessão sp_dc — reconecte sua conta)"
-                } else ""
-                throw IllegalStateException("Spotify $method failed (${response.code})$hint")
+                val hint = when (response.code) {
+                    429 -> "Limite temporário do Spotify (429). Aguarde alguns segundos e tente novamente."
+                    401, 403 -> "Permissão negada pelo Spotify (${response.code}) para a sessão sp_dc."
+                    else -> "Spotify $method falhou (${response.code})"
+                }
+                throw IllegalStateException(hint)
             }
             return payload
         }

@@ -4,6 +4,17 @@ import com.bithz.ui.components.trackArtSize
 import android.os.Build
 import com.bithz.R
 import com.bithz.data.spotify.LocalPlaylistStore
+import com.bithz.data.spotify.SPOTIFY_PAGE_PREFIX
+import com.bithz.data.spotify.SpotifyLibrary
+import com.bithz.ui.components.AddToSpotifyPlaylistSheet
+import com.bithz.ui.components.PlaylistSortMode
+import com.bithz.ui.components.SpotifyPlaylistToolbarRow
+import com.bithz.ui.components.SpotifySelectionBar
+import com.bithz.ui.components.SpotifySortSheet
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.bithz.ui.components.PlaylistMixSheet
 
 import androidx.compose.animation.AnimatedContent
@@ -452,6 +463,17 @@ fun DetailScreen(
     // on an album that was closed and reopened would be a page that appears to
     // have lost most of its tracks.
     var query by rememberSaveable(page.browseId) { mutableStateOf("") }
+    val isSpotifyPlaylist = page.browseId.startsWith(SPOTIFY_PAGE_PREFIX)
+    val spotifyPlaylistId = page.browseId.removePrefix(SPOTIFY_PAGE_PREFIX)
+    val detailScope = rememberCoroutineScope()
+    var showSpotifyAddSheet by remember(page.browseId) { mutableStateOf(false) }
+    var showSpotifySortSheet by remember(page.browseId) { mutableStateOf(false) }
+    var spotifyFilterOpen by remember(page.browseId) { mutableStateOf(false) }
+    var spotifySortMode by remember(page.browseId) { mutableStateOf(PlaylistSortMode.RECENT) }
+    var spotifySelectMode by remember(page.browseId) { mutableStateOf(false) }
+    var spotifySelectedIds by remember(page.browseId) { mutableStateOf<Set<String>>(emptySet()) }
+    var spotifyRemovedIds by remember(page.browseId) { mutableStateOf<Set<String>>(emptySet()) }
+    var spotifyActionFeedback by remember(page.browseId) { mutableStateOf<String?>(null) }
     // Whether the field still owes the keyboard an appearance. Held here rather
     // than in the field, which is a row in a lazy list: scrolled out of sight it
     // is disposed, and a field that asks for focus every time it is composed
@@ -617,12 +639,53 @@ fun DetailScreen(
                 }
             }
 
-            if (searching) {
+            if (isSpotifyPlaylist) {
+                item(key = "spotify-toolbar") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 10.dp),
+                    ) {
+                        SpotifyPlaylistToolbarRow(
+                            filterActive = spotifyFilterOpen || searching || query.isNotBlank(),
+                            selectActive = spotifySelectMode,
+                            onAddClick = { showSpotifyAddSheet = true },
+                            onFilterClick = {
+                                if (spotifyFilterOpen || searching) {
+                                    spotifyFilterOpen = false
+                                    query = ""
+                                    closeSearch()
+                                } else {
+                                    spotifyFilterOpen = true
+                                    focusSearch = true
+                                }
+                            },
+                            onSortClick = { showSpotifySortSheet = true },
+                            onSelectClick = {
+                                spotifySelectMode = !spotifySelectMode
+                                if (!spotifySelectMode) spotifySelectedIds = emptySet()
+                            },
+                        )
+                        spotifyActionFeedback?.let { msg ->
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFC0A2FF),
+                                modifier = Modifier
+                                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                                    .clickable { spotifyActionFeedback = null },
+                            )
+                        }
+                    }
+                }
+            }
+
+                        if (searching || spotifyFilterOpen) {
                 item(key = "search") {
                     DetailSearchField(
                         query = query,
                         onQueryChange = { query = it },
-                        onClose = closeSearch,
+                        onClose = { spotifyFilterOpen = false; closeSearch() },
                         autoFocus = focusSearch,
                         onFocused = { focusSearch = false },
                         palette = palette,
@@ -777,18 +840,53 @@ fun DetailScreen(
                     // already the largest thing on the page — Apple Music
                     // numbers those rows instead, and so does this.
                     val numbered = page.type == BrowseType.ALBUM
-                    val isCurrentRow = playingRowMatcher(matches.map { it.value }, currentSong)
+                    val displayMatches = if (!isSpotifyPlaylist) {
+                        matches
+                    } else {
+                        val filtered = matches.filterNot { it.value.videoId in spotifyRemovedIds }
+                        when (spotifySortMode) {
+                            PlaylistSortMode.RECENT -> filtered
+                            PlaylistSortMode.TITLE -> filtered.sortedBy { it.value.title.lowercase() }
+                            PlaylistSortMode.ARTIST -> filtered.sortedBy { it.value.artist.lowercase() }
+                            PlaylistSortMode.ALBUM -> filtered.sortedBy { (it.value.albumName ?: "").lowercase() }
+                        }
+                    }
+                    val isCurrentRow = playingRowMatcher(displayMatches.map { it.value }, currentSong)
                     if (matches.isEmpty() && state.data.isNotEmpty()) {
                         item(key = "no-matches") {
                             MessageState(stringResource(R.string.nothing_matches, query))
                         }
                     }
                     itemsIndexed(
-                        items = matches,
+                        items = displayMatches,
                         key = { _, entry -> "${entry.index}_${entry.value.videoId}" },
                     ) { position, entry ->
                         val song = entry.value
                         val isCurrent = isCurrentRow(song)
+                        val isSelected = song.videoId in spotifySelectedIds
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (isSpotifyPlaylist && spotifySelectMode) {
+                                Checkbox(
+                                    checked = isSelected,
+                                    onCheckedChange = { checked ->
+                                        spotifySelectedIds = if (checked) {
+                                            spotifySelectedIds + song.videoId
+                                        } else {
+                                            spotifySelectedIds - song.videoId
+                                        }
+                                    },
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = Color(0xFF1DB954),
+                                        uncheckedColor = Color(0xFF9B9BB0),
+                                        checkmarkColor = Color.Black,
+                                    ),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                            Box(modifier = Modifier.weight(1f)) {
                         SongRow(
                             song = if (numbered) {
                                 song
@@ -796,7 +894,15 @@ fun DetailScreen(
                                 song.copy(thumbnailUrl = song.thumbnailUrl ?: page.thumbnailUrl)
                             },
                             onClick = {
-                                onSongClick(queue, position)
+                                if (isSpotifyPlaylist && spotifySelectMode) {
+                                    spotifySelectedIds = if (isSelected) {
+                                        spotifySelectedIds - song.videoId
+                                    } else {
+                                        spotifySelectedIds + song.videoId
+                                    }
+                                } else {
+                                    onSongClick(queue, position)
+                                }
                             },
                             onLongPress = { onSongLongPress(song) },
                             onSwipeToQueue = { onSongSwipe(song) },
@@ -811,6 +917,8 @@ fun DetailScreen(
                             activeTint = palette.accent,
                             searchPlayingStyle = true,
                         )
+                            }
+                        }
                         if (position < matches.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(
@@ -898,6 +1006,58 @@ fun DetailScreen(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = topBarContentPadding(), start = PAGE_GUTTER, end = PAGE_GUTTER),
+                    )
+                }
+
+                if (isSpotifyPlaylist && spotifySelectMode) {
+                    SpotifySelectionBar(
+                        selectedCount = spotifySelectedIds.size,
+                        onRemoveSelected = {
+                            val toRemove = spotifySelectedIds.toList()
+                            detailScope.launch {
+                                val res = runCatching {
+                                    if (spotifyPlaylistId == SpotifyLibrary.LIKED_ID) {
+                                        toRemove.forEach { id -> SpotifyLibrary.setTrackLiked(id, liked = false) }
+                                    } else {
+                                        SpotifyLibrary.removeTracks(spotifyPlaylistId, toRemove)
+                                    }
+                                }
+                                res.onSuccess {
+                                    spotifyRemovedIds = spotifyRemovedIds + spotifySelectedIds
+                                    spotifyActionFeedback = "${toRemove.size} música(s) removida(s) do Spotify."
+                                    spotifySelectedIds = emptySet()
+                                    spotifySelectMode = false
+                                }.onFailure { err ->
+                                    spotifyActionFeedback = err.message ?: "Não foi possível remover as músicas selecionadas."
+                                }
+                            }
+                        },
+                        onClose = {
+                            spotifySelectMode = false
+                            spotifySelectedIds = emptySet()
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 86.dp),
+                    )
+                }
+
+                if (showSpotifyAddSheet) {
+                    AddToSpotifyPlaylistSheet(
+                        playlistId = spotifyPlaylistId,
+                        playlistTitle = page.title,
+                        onAdded = { track ->
+                            spotifyActionFeedback = "\"${track.title}\" adicionada à playlist."
+                        },
+                        onDismiss = { showSpotifyAddSheet = false },
+                    )
+                }
+
+                if (showSpotifySortSheet) {
+                    SpotifySortSheet(
+                        current = spotifySortMode,
+                        onSelect = { spotifySortMode = it },
+                        onDismiss = { showSpotifySortSheet = false },
                     )
                 }
 
@@ -1185,21 +1345,53 @@ private fun ReleaseHeader(
                     }
                     return@Row
                 }
+                val isSpotifyHeader = page.browseId.startsWith(SPOTIFY_PAGE_PREFIX)
+                val externalMixMap by LocalPlaylistStore.externalMixConfigs.collectAsStateWithLifecycle()
+                val spotifyMix = if (isSpotifyHeader) externalMixMap[page.browseId] else null
+                var showSpotifyMixSheet by remember(page.browseId) { mutableStateOf(false) }
+
                 CircleIconButton(
                     icon = BitChordIcons.Shuffle,
                     contentDescription = stringResource(R.string.shuffle),
-                    onClick = onShuffle,
+                    onClick = {
+                        LocalPlaylistStore.activePlaybackPlaylistId = if (isSpotifyHeader) page.browseId else null
+                        onShuffle()
+                    },
                     haptic = Haptic.Resume,
                     size = RELEASE_SIDE_BUTTON,
                 )
                 ActionPill(
                     icon = BitChordIcons.Play,
                     label = stringResource(R.string.play),
-                    onClick = onPlay,
+                    onClick = {
+                        LocalPlaylistStore.activePlaybackPlaylistId = if (isSpotifyHeader) page.browseId else null
+                        onPlay()
+                    },
                     filled = true,
                     size = RELEASE_SIDE_BUTTON,
                     modifier = Modifier.weight(1f),
                 )
+                if (isSpotifyHeader) {
+                    CircleIconButton(
+                        icon = Icons.Rounded.GraphicEq,
+                        contentDescription = stringResource(R.string.playlist_mix_title),
+                        onClick = { showSpotifyMixSheet = true },
+                        size = RELEASE_SIDE_BUTTON,
+                        tint = if (spotifyMix?.enabled == true) Color(0xFFC0A2FF) else null,
+                    )
+                    if (showSpotifyMixSheet) {
+                        PlaylistMixSheet(
+                            playlistTitle = page.title,
+                            initialConfig = spotifyMix,
+                            onSave = { cfg ->
+                                LocalPlaylistStore.updateMixConfig(page.browseId, cfg)
+                                LocalPlaylistStore.activePlaybackPlaylistId = if (cfg.enabled) page.browseId else LocalPlaylistStore.activePlaybackPlaylistId
+                                showSpotifyMixSheet = false
+                            },
+                            onDismiss = { showSpotifyMixSheet = false },
+                        )
+                    }
+                }
                 if (library != null) {
                     CircleIconButton(
                         // A tick, not a filled-in plus: the pair reads as
