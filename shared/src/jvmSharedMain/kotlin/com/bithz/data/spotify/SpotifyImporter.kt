@@ -157,38 +157,50 @@ object SpotifyImporter {
             Pair(playlistTitle, tracks)
         }
 
-    private suspend fun searchWithRetry(
-        query: String,
-        filter: SearchFilter,
-        attempts: Int = 2,
-        baseDelayMs: Long = 450L,
-    ): List<Song> {
-        for (attempt in 0 until attempts) {
-            val result = try {
-                YtMusicRepository.search(query, filter)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Throwable) {
-                null
-            }
-            if (result != null && result.isSuccess) {
-                return result.getOrNull()
-                    ?.filterIsInstance<SearchResult.Track>()
-                    ?.map { it.song }
-                    .orEmpty()
-            }
-            if (attempt + 1 < attempts) {
-                delay(baseDelayMs * (attempt + 1))
-            }
+    private val SIMPLE_BRACKETS = Regex("""\(.*?\)|\[.*?\]""")
+    private val SIMPLE_DASH_TAIL = Regex("""\s+[-–—|]+\s+.*$""")
+    private val SIMPLE_NON_ALNUM = Regex("""[^\p{L}\p{N}]+""")
+
+    private fun normalizeSimple(text: String): String =
+        text.lowercase()
+            .replace(SIMPLE_BRACKETS, " ")
+            .replace(SIMPLE_DASH_TAIL, " ")
+            .replace(SIMPLE_NON_ALNUM, " ")
+            .trim()
+
+    private fun safeArtistTitleMatch(candidates: List<Song>, track: SpotifyTrack): Song? {
+        val wantTitle = normalizeSimple(track.title)
+        val wantArtist = normalizeSimple(track.artist.substringBefore(",").substringBefore("&"))
+        if (wantTitle.isEmpty() || wantArtist.isEmpty()) return null
+        return candidates.firstOrNull { song ->
+            val gotTitle = normalizeSimple(song.title)
+            val gotArtist = normalizeSimple(song.artist)
+            val titleOk = gotTitle == wantTitle ||
+                (wantTitle.length >= 4 && gotTitle.contains(wantTitle))
+            val artistOk = gotArtist.contains(wantArtist) ||
+                (gotArtist.length >= 3 && wantArtist.contains(gotArtist))
+            titleOk && artistOk
         }
-        return emptyList()
+    }
+
+    private suspend fun searchOnce(query: String, filter: SearchFilter): List<Song> {
+        val result = try {
+            YtMusicRepository.search(query, filter)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            return emptyList()
+        }
+        return result.getOrNull()
+            ?.filterIsInstance<SearchResult.Track>()
+            ?.map { it.song }
+            .orEmpty()
     }
 
     /**
-     * The YouTube Music song that is [track], or null if no candidate passes
-     * [TrackMatcher.best]. Uses cleaned queries (stripping `- Single Version`,
-     * `- Radio Edit`, `(feat. ...)`, `(part. ...)`) and retries transient
-     * failures without blindly accepting wrong-artist first hits.
+     * Finds the YouTube Music song for [track] using at most 2 searches (SONGS,
+     * then ALL). Prefers [TrackMatcher.best], and falls back to a safe
+     * title+artist verified match (never a blind first hit like wrong artists).
      */
     suspend fun matchTrack(track: SpotifyTrack): Song? {
         val rawQuery = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
@@ -199,20 +211,14 @@ object SpotifyImporter {
             durationSec = track.durationMs.takeIf { it > 0 }?.div(1000),
             album = track.album,
         )
-        val queries = (TrackMatcher.queries(target) + rawQuery)
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .take(2)
+        val primaryQuery = TrackMatcher.queries(target).firstOrNull()?.takeIf { it.isNotBlank() } ?: rawQuery
 
-        for (query in queries) {
-            val songCandidates = searchWithRetry(query, SearchFilter.SONGS)
-            TrackMatcher.best(songCandidates, target)?.let { return it }
-        }
+        val songCandidates = searchOnce(primaryQuery, SearchFilter.SONGS)
+        TrackMatcher.best(songCandidates, target)?.let { return it }
+        safeArtistTitleMatch(songCandidates, track)?.let { return it }
 
-        // Broader fallback (includes official uploads/videos), still strictly validated by TrackMatcher.
-        val allCandidates = searchWithRetry(queries.first(), SearchFilter.ALL)
-        return TrackMatcher.best(allCandidates, target)
+        val allCandidates = searchOnce(primaryQuery, SearchFilter.ALL)
+        return TrackMatcher.best(allCandidates, target) ?: safeArtistTitleMatch(allCandidates, track)
     }
 
     /** Tracks the embed page lists before it cuts off. */

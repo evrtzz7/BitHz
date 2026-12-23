@@ -1314,13 +1314,8 @@ object Downloads {
             durationMs = parseDurationMs(song.durationText),
             imageUrl = song.thumbnailUrl,
         )
-        var matched: Song? = null
-        for (attempt in 0..1) {
-            matched = withTimeoutOrNull(12_000L) {
-                SpotifyImporter.matchTrack(queryTrack)
-            }
-            if (matched != null || attempt == 1) break
-            kotlinx.coroutines.delay(600L)
+        val matched = withTimeoutOrNull(10_000L) {
+            SpotifyImporter.matchTrack(queryTrack)
         }
         if (matched == null) {
             // Leave sp:/sp-miss: intact so routeFor() tries active SourceRegistry

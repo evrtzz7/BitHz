@@ -2898,9 +2898,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private const val ADDON_SEARCH_LIMIT = 20
 
         /** How many Spotify tracks are looked up on YouTube Music at once. */
-        private const val SPOTIFY_MATCH_PARALLELISM = 3
-        private const val SPOTIFY_MATCH_TIMEOUT_MS = 12_000L
-        private const val SPOTIFY_MATCH_RETRY_DELAY_MS = 600L
+        private const val SPOTIFY_MATCH_PARALLELISM = 6
+        private const val SPOTIFY_MATCH_TIMEOUT_MS = 10_000L
+        private const val SPOTIFY_MATCH_RETRY_DELAY_MS = 500L
 
         /**
          * How long a keystroke waits before the typeahead is asked about it.
