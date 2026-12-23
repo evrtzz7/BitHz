@@ -1759,33 +1759,4 @@
     <string name="settings_player">Player</string>
     <string name="settings_lyrics">Letras</string>
     <string name="settings_home_navigation">Início e navegação</string>
-
-    <!-- v0.0.2.1: Controle completo de playlists Spotify e Mix customizável -->
-    <string name="spotify_create_playlist">Criar playlist</string>
-    <string name="spotify_edit_playlist">Editar playlist</string>
-    <string name="spotify_playlist_name">Nome da playlist</string>
-    <string name="spotify_playlist_description">Descrição (opcional)</string>
-    <string name="spotify_playlist_public">Playlist pública</string>
-    <string name="spotify_change_cover">Escolher capa</string>
-    <string name="spotify_playlist_saved">Playlist atualizada no Spotify</string>
-    <string name="spotify_playlist_created">Playlist criada no Spotify</string>
-    <string name="spotify_like_track">Curtir no Spotify</string>
-    <string name="spotify_unlike_track">Descurtir no Spotify</string>
-    <string name="spotify_write_permission_hint">O Spotify pode restringir edições via sessão web sp_dc. Reconecte sua conta se necessário.</string>
-    <string name="playlist_mix_title">Mix da playlist</string>
-    <string name="playlist_mix_style_label">Estilo de transição</string>
-    <string name="playlist_mix_duration_label">Duração da transição</string>
-    <string name="playlist_mix_bass_swap">Troca de graves (Bass Swap)</string>
-    <string name="playlist_mix_beat_match">Sincronizar batida (Beat Match)</string>
-    <string name="playlist_mix_filter_sweep">Varredura de filtro (Filter Sweep)</string>
-    <string name="mix_style_auto">Automático</string>
-    <string name="mix_style_smooth">Suave</string>
-    <string name="mix_style_club_blend">Club Blend</string>
-    <string name="mix_style_filter_sweep">Filter Sweep</string>
-    <string name="mix_style_gapless">Sem pausa (Gapless)</string>
-    <string name="spotify_playlist_name_hint">Nome da playlist</string>
-    <string name="spotify_playlist_desc_hint">Descrição (opcional)</string>
-    <string name="spotify_playlist_public_label">Playlist pública</string>
-    <string name="spotify_add_to_liked">Adicionar às Curtidas do Spotify</string>
-    <string name="spotify_remove_from_liked">Remover das Curtidas do Spotify</string>
 </resources>

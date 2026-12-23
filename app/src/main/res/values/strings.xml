@@ -1630,33 +1630,4 @@
     <string name="settings_player">Player</string>
     <string name="settings_lyrics">Lyrics</string>
     <string name="settings_home_navigation">Home &amp; navigation</string>
-
-    <!-- v0.0.2.1: Spotify full playlist control & customizable Mix -->
-    <string name="spotify_create_playlist">Create playlist</string>
-    <string name="spotify_edit_playlist">Edit playlist</string>
-    <string name="spotify_playlist_name">Playlist name</string>
-    <string name="spotify_playlist_description">Description (optional)</string>
-    <string name="spotify_playlist_public">Public playlist</string>
-    <string name="spotify_change_cover">Choose cover</string>
-    <string name="spotify_playlist_saved">Playlist updated on Spotify</string>
-    <string name="spotify_playlist_created">Playlist created on Spotify</string>
-    <string name="spotify_like_track">Save to Spotify Liked Songs</string>
-    <string name="spotify_unlike_track">Remove from Spotify Liked Songs</string>
-    <string name="spotify_write_permission_hint">Spotify may restrict playlist edits over the sp_dc web session. Reconnect your account if needed.</string>
-    <string name="playlist_mix_title">Playlist Mix</string>
-    <string name="playlist_mix_style_label">Transition style</string>
-    <string name="playlist_mix_duration_label">Overlap duration</string>
-    <string name="playlist_mix_bass_swap">Bass swap</string>
-    <string name="playlist_mix_beat_match">Beat match</string>
-    <string name="playlist_mix_filter_sweep">Filter sweep</string>
-    <string name="mix_style_auto">Auto</string>
-    <string name="mix_style_smooth">Smooth</string>
-    <string name="mix_style_club_blend">Club Blend</string>
-    <string name="mix_style_filter_sweep">Filter Sweep</string>
-    <string name="mix_style_gapless">Gapless</string>
-    <string name="spotify_playlist_name_hint">Playlist name</string>
-    <string name="spotify_playlist_desc_hint">Description (optional)</string>
-    <string name="spotify_playlist_public_label">Public playlist</string>
-    <string name="spotify_add_to_liked">Add to Spotify Liked Songs</string>
-    <string name="spotify_remove_from_liked">Remove from Spotify Liked Songs</string>
 </resources>

@@ -3,12 +3,6 @@ package com.bithz.data.spotify
 import android.content.Context
 import android.content.SharedPreferences
 import com.bithz.data.model.Song
-import com.bithz.playback.smart.MixStyle
-import com.bithz.playback.smart.MixEffectMode
-import com.bithz.playback.smart.MixEqMode
-import com.bithz.playback.smart.MixVolumeCurve
-import com.bithz.playback.smart.TrackTransitionConfig
-import com.bithz.playback.smart.PlaylistMixConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
@@ -18,7 +12,6 @@ data class LocalPlaylist(
     val id: String,
     val title: String,
     val songs: List<Song>,
-    val mixConfig: PlaylistMixConfig? = null,
 ) {
     val browseId: String get() = "local:playlist:$id"
 }
@@ -26,18 +19,11 @@ data class LocalPlaylist(
 object LocalPlaylistStore {
     private const val PREF_NAME = "bitchord_local_playlists"
     private const val KEY_PLAYLISTS = "playlists_json"
-    private const val KEY_EXTERNAL_MIX = "external_mix_json"
 
     private lateinit var prefs: SharedPreferences
 
-    @Volatile
-    var activePlaybackPlaylistId: String? = null
-
     private val _playlists = MutableStateFlow<List<LocalPlaylist>>(emptyList())
     val playlists = _playlists.asStateFlow()
-
-    private val _externalMixConfigs = MutableStateFlow<Map<String, PlaylistMixConfig>>(emptyMap())
-    val externalMixConfigs = _externalMixConfigs.asStateFlow()
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -71,22 +57,9 @@ object LocalPlaylistStore {
                     )
                     songs.add(song)
                 }
-                val mixConfig = obj.optJSONObject("mixConfig")?.let { decodeMixConfig(it) }
-                list.add(LocalPlaylist(id, title, songs, mixConfig))
+                list.add(LocalPlaylist(id, title, songs))
             }
             _playlists.value = list
-        }
-        val rawMix = prefs.getString(KEY_EXTERNAL_MIX, null) ?: return
-        runCatching {
-            val map = mutableMapOf<String, PlaylistMixConfig>()
-            val obj = JSONObject(rawMix)
-            val keys = obj.keys()
-            while (keys.hasNext()) {
-                val key = keys.next()
-                val m = obj.optJSONObject(key) ?: continue
-                map[key] = decodeMixConfig(m)
-            }
-            _externalMixConfigs.value = map
         }
     }
 
@@ -145,46 +118,6 @@ object LocalPlaylistStore {
         persist(updated)
     }
 
-    fun updateMixConfig(id: String, config: PlaylistMixConfig?) {
-        val cleanId = id.removePrefix("local:playlist:").removePrefix("VL")
-        val localMatch = _playlists.value.any { it.id == cleanId || it.id == id || it.browseId == id }
-        if (localMatch) {
-            val updated = _playlists.value.map {
-                if (it.id == cleanId || it.id == id || it.browseId == id) {
-                    it.copy(mixConfig = config)
-                } else it
-            }
-            _playlists.value = updated
-            persist(updated)
-        } else {
-            val nextMap = _externalMixConfigs.value.toMutableMap()
-            if (config == null) nextMap.remove(id) else nextMap[id] = config
-            _externalMixConfigs.value = nextMap
-            persistExternalMix(nextMap)
-        }
-    }
-
-    fun getMixConfig(id: String?): PlaylistMixConfig? {
-        if (id.isNullOrBlank()) return null
-        return (getPlaylist(id)?.mixConfig ?: _externalMixConfigs.value[id])?.takeIf { it.enabled }
-    }
-
-    fun getRawMixConfig(id: String?): PlaylistMixConfig? {
-        if (id.isNullOrBlank()) return null
-        return getPlaylist(id)?.mixConfig ?: _externalMixConfigs.value[id]
-    }
-
-    private fun persistExternalMix(map: Map<String, PlaylistMixConfig>) {
-        if (!this::prefs.isInitialized) return
-        runCatching {
-            val obj = JSONObject()
-            for ((key, m) in map) {
-                obj.put(key, encodeMixConfig(m))
-            }
-            prefs.edit().putString(KEY_EXTERNAL_MIX, obj.toString()).apply()
-        }
-    }
-
     fun getPlaylist(id: String): LocalPlaylist? {
         val cleanId = id.removePrefix("local:playlist:").removePrefix("VL")
         return _playlists.value.firstOrNull { it.id == cleanId || it.id == id || it.browseId == id }
@@ -213,69 +146,9 @@ object LocalPlaylistStore {
                     songsArray.put(sObj)
                 }
                 pObj.put("songs", songsArray)
-                playlist.mixConfig?.let { pObj.put("mixConfig", encodeMixConfig(it)) }
                 jsonArray.put(pObj)
             }
             prefs.edit().putString(KEY_PLAYLISTS, jsonArray.toString()).apply()
         }
-    }
-
-    private fun decodeMixConfig(m: JSONObject): PlaylistMixConfig {
-        val parsedStyle = MixStyle.fromStorageKey(m.optString("style", "auto"))
-        val tObj = m.optJSONObject("transitions")
-        val transitions = mutableMapOf<String, TrackTransitionConfig>()
-        if (tObj != null) {
-            val tKeys = tObj.keys()
-            while (tKeys.hasNext()) {
-                val tk = tKeys.next()
-                val to = tObj.optJSONObject(tk) ?: continue
-                transitions[tk] = TrackTransitionConfig(
-                    style = MixStyle.fromStorageKey(to.optString("style", "auto")),
-                    barsLength = to.optInt("barsLength", 4).coerceIn(0, 16),
-                    volumeCurve = MixVolumeCurve.fromStorageKey(to.optString("volumeCurve", "smooth")),
-                    eqMode = MixEqMode.fromStorageKey(to.optString("eqMode", "none")),
-                    effectMode = MixEffectMode.fromStorageKey(to.optString("effectMode", "low_pass")),
-                )
-            }
-        }
-        return PlaylistMixConfig(
-            enabled = m.optBoolean("enabled", false),
-            style = parsedStyle,
-            durationSeconds = m.optInt("durationSeconds", parsedStyle.defaultDurationSeconds).coerceIn(0, 12),
-            barsLength = m.optInt("barsLength", parsedStyle.defaultBars).coerceIn(0, 16),
-            volumeCurve = MixVolumeCurve.fromStorageKey(m.optString("volumeCurve", "smooth")),
-            bassSwap = m.optBoolean("bassSwap", true),
-            beatMatch = m.optBoolean("beatMatch", true),
-            keyMatch = m.optBoolean("keyMatch", true),
-            filterSweep = m.optBoolean("filterSweep", true),
-            transitions = transitions,
-        )
-    }
-
-    private fun encodeMixConfig(m: PlaylistMixConfig): JSONObject {
-        val mObj = JSONObject()
-        mObj.put("enabled", m.enabled)
-        mObj.put("style", m.style.storageKey)
-        mObj.put("durationSeconds", m.durationSeconds.coerceIn(0, 12))
-        mObj.put("barsLength", m.barsLength.coerceIn(0, 16))
-        mObj.put("volumeCurve", m.volumeCurve.storageKey)
-        mObj.put("bassSwap", m.bassSwap)
-        mObj.put("beatMatch", m.beatMatch)
-        mObj.put("keyMatch", m.keyMatch)
-        mObj.put("filterSweep", m.filterSweep)
-        if (m.transitions.isNotEmpty()) {
-            val tObj = JSONObject()
-            for ((tk, tr) in m.transitions) {
-                val to = JSONObject()
-                to.put("style", tr.style.storageKey)
-                to.put("barsLength", tr.barsLength.coerceIn(0, 16))
-                to.put("volumeCurve", tr.volumeCurve.storageKey)
-                to.put("eqMode", tr.eqMode.storageKey)
-                to.put("effectMode", tr.effectMode.storageKey)
-                tObj.put(tk, to)
-            }
-            mObj.put("transitions", tObj)
-        }
-        return mObj
     }
 }

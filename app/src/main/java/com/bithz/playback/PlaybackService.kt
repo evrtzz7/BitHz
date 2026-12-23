@@ -2351,11 +2351,6 @@ class PlaybackService : MediaLibraryService() {
 
         val controller = createCrossfadeController()
         crossfade = controller
-        controller.activePlaylistMixOverride = {
-            com.bithz.data.spotify.LocalPlaylistStore.getMixConfig(
-                com.bithz.data.spotify.LocalPlaylistStore.activePlaybackPlaylistId,
-            )
-        }
         QueueShuffle.isCrossfadeTransitioning = { crossfade?.isTransitioning() == true }
         controller.start()
 
@@ -8545,11 +8540,6 @@ class PlaybackService : MediaLibraryService() {
         newActive.addAnalyticsListener(formatListener)
 
         val newCrossfade = createCrossfadeController()
-        newCrossfade.activePlaylistMixOverride = {
-            com.bithz.data.spotify.LocalPlaylistStore.getMixConfig(
-                com.bithz.data.spotify.LocalPlaylistStore.activePlaybackPlaylistId,
-            )
-        }
         crossfade = newCrossfade
         newCrossfade.start()
         switchSessionPlayer(newActive, newCrossfade)
@@ -10094,12 +10084,6 @@ class PlaybackService : MediaLibraryService() {
                 castPrevious()
                 return
             }
-            if (currentPosition <= maxSeekToPreviousPosition &&
-                hasPreviousMediaItem() &&
-                crossfade.requestManualSkipCrossfade(onFallback = { super.seekToPrevious() }, previous = true)
-            ) {
-                return
-            }
             super.seekToPrevious()
         }
 
@@ -10253,15 +10237,11 @@ class PlaybackService : MediaLibraryService() {
         override fun seekToPreviousMediaItem() {
             if (refused()) return
             onUserIntent()
+            crossfade.onSkipRequested()
             if (cast.active) {
-                crossfade.onSkipRequested()
                 castPrevious()
                 return
             }
-            if (crossfade.requestManualSkipCrossfade(onFallback = { wrappedPlayer.seekToPreviousMediaItem() }, previous = true)) {
-                return
-            }
-            crossfade.onSkipRequested()
             wrappedPlayer.seekToPrevious()
         }
 

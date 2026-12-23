@@ -194,10 +194,6 @@ fun SongActionsMenu(
     resolvingLinks: Boolean = false,
     /** Queue rows already belong to the queue, so hide its insertion actions. */
     fromQueue: Boolean = false,
-    /** Current Spotify Liked Songs state, when known. */
-    spotifyLiked: Boolean? = null,
-    /** Adds or removes this track from Spotify Liked Songs. Null hides the row. */
-    onToggleSpotifyLike: (() -> Unit)? = null,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
@@ -253,21 +249,7 @@ fun SongActionsMenu(
         // Remove from history — only shown when opened from the History screen
         // and the track has a feedback token. Sits at the top of the action
         // list, directly below the quick actions and above Convert to video.
-        onToggleSpotifyLike?.let { toggleSpotify ->
-            if (startsGroup()) IosMenuSeparator()
-            ActionRow(
-                icon = if (spotifyLiked == true) SfIcons.HeartFill else SfIcons.Heart,
-                label = if (spotifyLiked == true) {
-                    stringResource(R.string.spotify_remove_from_liked)
-                } else {
-                    stringResource(R.string.spotify_add_to_liked)
-                },
-                tint = if (spotifyLiked == true) Color(0xFF1DB954) else null,
-                onClick = toggleSpotify,
-            )
-        }
-
-                onRemoveFromHistory?.let {
+        onRemoveFromHistory?.let {
             if (startsGroup()) IosMenuSeparator()
             ActionRow(
                 icon = SfIcons.History,

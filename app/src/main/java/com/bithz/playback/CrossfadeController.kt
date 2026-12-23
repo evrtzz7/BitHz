@@ -25,8 +25,6 @@ import com.bithz.playback.loopmix.LoopMixRenderer
 import com.bithz.playback.loopmix.LoopMixSession
 import com.bithz.playback.loopmix.LoopRegion
 import com.bithz.playback.smart.CrossfadeMode
-import com.bithz.playback.smart.MixStyle
-import com.bithz.playback.smart.PlaylistMixConfig
 import com.bithz.playback.smart.LoopMix
 import com.bithz.playback.smart.FILTER_ECHO_AT
 import com.bithz.playback.smart.FilterTransitionVariant
@@ -348,12 +346,7 @@ class CrossfadeController(
     private var smartFadeActive = false
 
     /** True while blending an explicit manual skip-to-next press (short smooth mix). */
-    /** Optional per-playlist Mix override (set by PlaybackService for active local playlists). */
-    @Volatile
-    var activePlaylistMixOverride: () -> PlaylistMixConfig? = { null }
-
     private var manualSkipActive = false
-    private var manualSkipPrevious = false
     private var manualSkipFallback: (() -> Unit)? = null
 
     /**
@@ -922,7 +915,6 @@ class CrossfadeController(
         cancelAutoMixVisual()
         manualSkipFallback = null
         manualSkipActive = false
-        manualSkipPrevious = false
         if (phase != Phase.IDLE) bail()
     }
 
@@ -931,48 +923,31 @@ class CrossfadeController(
      * Falls back to [onFallback] (hard skip) when mixing is disabled, unavailable,
      * already in flight (double-tap), or the standby buffer does not arrive in time.
      */
-    fun requestManualSkipCrossfade(
-        previous: Boolean = false,
-        onFallback: () -> Unit,
-    ): Boolean {
+    fun requestManualSkipCrossfade(onFallback: () -> Unit): Boolean {
         val player = active()
         // Double-tap while already mixing or arming → immediate hard skip.
         if (phase != Phase.IDLE) {
             onSkipRequested()
             return false
         }
-        val playlistMix = activePlaylistMixOverride()?.takeIf { it.enabled }
-        val mixEnabled = AppSettings.crossfadeOnSkip.value && (
-            (playlistMix != null && playlistMix.style != MixStyle.GAPLESS && playlistMix.durationMs > 0L) ||
-                AppSettings.smartFadeEnabled.value ||
-                configuredFadeMs() > 0L
-            )
+        val mixEnabled = AppSettings.crossfadeOnSkip.value && (AppSettings.smartFadeEnabled.value || configuredFadeMs() > 0L)
         if (!mixEnabled || mixingHeld()) return false
-        if (!player.playWhenReady) return false
-        val targetIndex = if (previous) player.previousMediaItemIndex else player.nextMediaItemIndex
-        if (targetIndex == C.INDEX_UNSET) return false
+        if (!player.playWhenReady || !player.hasNextMediaItem()) return false
         if (player.repeatMode == Player.REPEAT_MODE_ONE) return false
         val duration = player.duration
         if (duration == C.TIME_UNSET || duration <= 0L) return false
-        // If already inside the final 1.2s (when skipping forward), let the normal end finish cleanly.
-        if (!previous && duration - player.currentPosition < 1_200L) return false
-
-        val skipFadeMs = playlistMix?.let {
-            if (it.style == MixStyle.GAPLESS) 0L else it.durationMs.coerceIn(1_000L, 4_000L)
-        } ?: MANUAL_SKIP_FADE_MS
-        if (skipFadeMs <= 0L) return false
+        // If already inside the final 1.2s, let the normal end/skip finish cleanly.
+        if (duration - player.currentPosition < 1_200L) return false
 
         val started = begin(
-            fade = skipFadeMs,
-            endMs = player.currentPosition + skipFadeMs,
+            fade = MANUAL_SKIP_FADE_MS,
+            endMs = player.currentPosition + MANUAL_SKIP_FADE_MS,
             smart = false,
             cueTimeMs = 0L,
             renderStyle = Render(),
-            targetIndexOverride = if (previous) targetIndex else null,
         )
         if (!started) return false
         manualSkipActive = true
-        manualSkipPrevious = previous
         manualSkipFallback = onFallback
         armDeadline = SystemClock.elapsedRealtime() + MANUAL_SKIP_ARM_TIMEOUT_MS
         return true
@@ -1575,12 +1550,11 @@ class CrossfadeController(
         beatMs: Long = 0L,
         renderStyle: Render = Render(),
         plan: TransitionPlan? = null,
-        targetIndexOverride: Int? = null,
     ): Boolean {
         val out = active()
         val into = standby()
         if (out === into) return false
-        val nextIndex = targetIndexOverride ?: out.nextMediaItemIndex
+        val nextIndex = out.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET) return false
         // The last blend's stretch, if it is somehow still easing off: this
         // player is about to be the outgoing side of a new one.
@@ -3253,7 +3227,6 @@ class CrossfadeController(
         incoming = null
         handedOff = false
         manualSkipActive = false
-        manualSkipPrevious = false
         manualSkipFallback = null
         outgoingItemIndex = C.INDEX_UNSET
         queuedItemCount = 0
@@ -3274,8 +3247,7 @@ class CrossfadeController(
             smartFadeActive -> AppSettings.smartFadeEnabled.value
             else -> configuredFadeMs() > 0L
         }
-        val targetPlayer = outgoing ?: active()
-        return stillOn && (if (manualSkipPrevious) targetPlayer.hasPreviousMediaItem() else targetPlayer.hasNextMediaItem())
+        return stillOn && (outgoing ?: active()).hasNextMediaItem()
     }
 
     /**
@@ -3301,13 +3273,7 @@ class CrossfadeController(
 
     // ---- Numbers ------------------------------------------------------------
 
-    private fun configuredFadeMs(): Long {
-        val override = activePlaylistMixOverride()?.takeIf { it.enabled }
-        if (override != null) {
-            return if (override.style == MixStyle.GAPLESS) 0L else override.durationMs
-        }
-        return AppSettings.crossfadeSeconds.value * 1000L
-    }
+    private fun configuredFadeMs(): Long = AppSettings.crossfadeSeconds.value * 1000L
 
     /**
      * The configured length, kept off tracks too short to spend it on. A fade

@@ -7,7 +7,6 @@ import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebStorage
-import com.bithz.data.spotify.SpotifyLibrary
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -70,7 +69,6 @@ fun clearSpotifyWebSession() {
         val storage = WebStorage.getInstance()
         SPOTIFY_COOKIE_URLS.forEach { storage.deleteOrigin(it) }
     }
-    SpotifyLibrary.clearCache()
 }
 
 /**
