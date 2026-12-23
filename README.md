@@ -54,7 +54,7 @@
 
 | Início | Player | Biblioteca | Fontes |
 | :---: | :---: | :---: | :---: |
-| <img src="screenshots/home.png" width="210" alt="Início" /> | <img src="screenshots/player.png" width="210" alt="Player" /> | <img src="screenshots/library.png" width="210" alt="Biblioteca" /> | <img src="screenshots/sources.png" width="210" alt="Fontes" /> |
+| <img src="prints/tela-inicial.jpg" width="210" alt="Início" /> | <img src="prints/tela-do-player.jpg" width="210" alt="Player" /> | <img src="prints/blibioteca.jpg" width="210" alt="Biblioteca" /> | <img src="prints/fontes.jpg" width="210" alt="Fontes" /> |
 
 ## Fontes integradas
 
