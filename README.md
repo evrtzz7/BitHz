@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="prints/bithz-banner.svg" width="100%" alt="BitHz Banner" />
+
 # BitHz
 
 ### Reprodutor de música open source para Android com visual limpo, áudio em alta qualidade e foco em fluidez.
