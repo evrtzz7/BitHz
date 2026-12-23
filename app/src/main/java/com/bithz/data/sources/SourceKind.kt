@@ -137,6 +137,16 @@ enum class SourceKind(
         rank = 2,
     ),
 
+    SOUNDCLOUD(
+        label = "SoundCloud",
+        detail = "Catálogo do SoundCloud (MP3/Opus 128 kbps ou HLS). Faixas Go+ não são suportadas.",
+        labels = listOf("SoundCloud", "128 kbps"),
+        needsServer = false,
+        canServeLossless = false,
+        worthPrefetching = false,
+        rank = 2,
+    ),
+
     /**
      * The source the app was built on, listed here so it always has a fixed
      * place: second, behind the module source. It cannot be removed — see

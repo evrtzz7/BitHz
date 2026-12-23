@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 object SpotifyMatchCache {
     private const val TAG = "SpotifyMatchCache"
     private const val FILE_NAME = "spotify_matches.json"
+    private const val CACHE_VERSION = 2
     private const val FLUSH_DEBOUNCE_MS = 600L
 
     private val lock = Any()
@@ -55,10 +56,16 @@ object SpotifyMatchCache {
                     val text = target.readText(Charsets.UTF_8)
                     if (text.isNotBlank()) {
                         val root = JSONObject(text)
-                        val keys = root.keys()
+                        if (root.optInt("version", 0) != CACHE_VERSION) {
+                            runCatching { target.delete() }
+                            loaded = true
+                            return@synchronized
+                        }
+                        val entries = root.optJSONObject("entries") ?: JSONObject()
+                        val keys = entries.keys()
                         while (keys.hasNext()) {
                             val id = keys.next()
-                            val obj = root.optJSONObject(id) ?: continue
+                            val obj = entries.optJSONObject(id) ?: continue
                             val videoId = obj.optString("videoId").trim()
                             if (videoId.isEmpty() ||
                                 videoId.startsWith(SPOTIFY_PENDING_PREFIX) ||
@@ -125,7 +132,7 @@ object SpotifyMatchCache {
         val target = file ?: return
         val snapshot: Map<String, Song> = synchronized(lock) { HashMap(cache) }
         runCatching {
-            val root = JSONObject()
+            val entries = JSONObject()
             for ((id, song) in snapshot) {
                 val obj = JSONObject().apply {
                     put("videoId", song.videoId)
@@ -135,7 +142,11 @@ object SpotifyMatchCache {
                     if (!song.durationText.isNullOrBlank()) put("durationText", song.durationText)
                     if (!song.albumName.isNullOrBlank()) put("albumName", song.albumName)
                 }
-                root.put(id, obj)
+                entries.put(id, obj)
+            }
+            val root = JSONObject().apply {
+                put("version", CACHE_VERSION)
+                put("entries", entries)
             }
             val tmp = File(target.parentFile, "$FILE_NAME.tmp")
             tmp.writeText(root.toString(), Charsets.UTF_8)

@@ -197,6 +197,11 @@ object StreamResolver {
 
     private val init by lazy { NewPipe.init(OkHttpDownloader()) }
 
+    /** Ensures NewPipeExtractor is initialized with this app's OkHttp downloader. */
+    fun ensureNewPipeReady() {
+        init
+    }
+
     /**
      * The extractor's own leash on [Http.client].
      *
@@ -1307,7 +1312,7 @@ object StreamResolver {
         is YoutubeMusicPremiumContentException -> "This track needs YouTube Music Premium"
         is PrivateContentException -> "This track is private"
         is AccountTerminatedException -> "The channel behind this track was terminated"
-        is SoundCloudGoPlusContentException -> "This track needs SoundCloud Go+"
+        is SoundCloudGoPlusContentException -> "Essa faixa exige SoundCloud Go+"
         // ExoPlayer and the coroutine machinery both wrap freely, and the
         // classification has to survive being wrapped or it never fires: the
         // failure that reaches [resolveUncached] arrives as whatever the last

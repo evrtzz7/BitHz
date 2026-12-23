@@ -2898,8 +2898,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private const val ADDON_SEARCH_LIMIT = 20
 
         /** How many Spotify tracks are looked up on YouTube Music at once. */
-        private const val SPOTIFY_MATCH_PARALLELISM = 8
-        private const val SPOTIFY_MATCH_TIMEOUT_MS = 8_000L
+        private const val SPOTIFY_MATCH_PARALLELISM = 3
+        private const val SPOTIFY_MATCH_TIMEOUT_MS = 12_000L
+        private const val SPOTIFY_MATCH_RETRY_DELAY_MS = 600L
 
         /**
          * How long a keystroke waits before the typeahead is asked about it.
@@ -3298,14 +3299,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     launch(Dispatchers.IO) {
                         gate.withPermit {
                             if (!open()) return@withPermit
-                            val match = try {
-                                withTimeoutOrNull(SPOTIFY_MATCH_TIMEOUT_MS) {
-                                    SpotifyImporter.matchTrack(track)
+                            var match: Song? = null
+                            for (attempt in 0..1) {
+                                match = try {
+                                    withTimeoutOrNull(SPOTIFY_MATCH_TIMEOUT_MS) {
+                                        SpotifyImporter.matchTrack(track)
+                                    }
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
+                                } catch (_: Throwable) {
+                                    null
                                 }
-                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                throw e
-                            } catch (_: Throwable) {
-                                null
+                                if (match != null || attempt == 1) break
+                                delay(SPOTIFY_MATCH_RETRY_DELAY_MS)
+                                if (!open()) return@withPermit
                             }
                             val found = match?.copy(thumbnailUrl = match.thumbnailUrl ?: track.imageUrl)
                                 ?.also { SpotifyMatchCache.put(track.id, it) }

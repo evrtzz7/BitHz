@@ -9,7 +9,9 @@ import com.bithz.data.sources.TrackMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -155,33 +157,62 @@ object SpotifyImporter {
             Pair(playlistTitle, tracks)
         }
 
+    private suspend fun searchWithRetry(
+        query: String,
+        filter: SearchFilter,
+        attempts: Int = 2,
+        baseDelayMs: Long = 450L,
+    ): List<Song> {
+        for (attempt in 0 until attempts) {
+            val result = try {
+                YtMusicRepository.search(query, filter)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            }
+            if (result != null && result.isSuccess) {
+                return result.getOrNull()
+                    ?.filterIsInstance<SearchResult.Track>()
+                    ?.map { it.song }
+                    .orEmpty()
+            }
+            if (attempt + 1 < attempts) {
+                delay(baseDelayMs * (attempt + 1))
+            }
+        }
+        return emptyList()
+    }
+
     /**
-     * The YouTube Music song that is [track], or null if there is none: the
-     * best candidate by title, artist, length and album, and failing that the
-     * search's first hit.
+     * The YouTube Music song that is [track], or null if no candidate passes
+     * [TrackMatcher.best]. Uses cleaned queries (stripping `- Single Version`,
+     * `- Radio Edit`, `(feat. ...)`, `(part. ...)`) and retries transient
+     * failures without blindly accepting wrong-artist first hits.
      */
     suspend fun matchTrack(track: SpotifyTrack): Song? {
-        val query = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
-        if (query.isBlank()) return null
+        val rawQuery = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
+        if (rawQuery.isBlank()) return null
         val target = TrackMatcher.Target(
             title = track.title,
             artist = track.artist,
             durationSec = track.durationMs.takeIf { it > 0 }?.div(1000),
             album = track.album,
         )
-        val songCandidates = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()
-            ?.filterIsInstance<SearchResult.Track>()
-            ?.map { it.song }
-            .orEmpty()
-        TrackMatcher.best(songCandidates, target)?.let { return it }
-        songCandidates.firstOrNull()?.let { return it }
+        val queries = (TrackMatcher.queries(target) + rawQuery)
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(2)
 
-        // Fallback broader search (includes videos / live / non-catalogue uploads).
-        val allCandidates = YtMusicRepository.search(query, SearchFilter.ALL).getOrNull()
-            ?.filterIsInstance<SearchResult.Track>()
-            ?.map { it.song }
-            .orEmpty()
-        return TrackMatcher.best(allCandidates, target) ?: allCandidates.firstOrNull()
+        for (query in queries) {
+            val songCandidates = searchWithRetry(query, SearchFilter.SONGS)
+            TrackMatcher.best(songCandidates, target)?.let { return it }
+        }
+
+        // Broader fallback (includes official uploads/videos), still strictly validated by TrackMatcher.
+        val allCandidates = searchWithRetry(queries.first(), SearchFilter.ALL)
+        return TrackMatcher.best(allCandidates, target)
     }
 
     /** Tracks the embed page lists before it cuts off. */
@@ -279,7 +310,7 @@ object SpotifyImporter {
                         title = track.title,
                         artist = track.artist,
                     )
-                    val bestMatch = TrackMatcher.best(candidates, target) ?: candidates.firstOrNull()
+                    val bestMatch = TrackMatcher.best(candidates, target)
 
                     val matchedSong = if (cleanLang != null && candidates.isNotEmpty()) {
                         val conflictingLangs = knownLanguages.filter { !it.equals(cleanLang, ignoreCase = true) }
@@ -292,7 +323,6 @@ object SpotifyImporter {
                             }
                         }
                         TrackMatcher.best(nonConflictingCandidates, target)
-                            ?: nonConflictingCandidates.firstOrNull()
                             ?: bestMatch
                     } else {
                         bestMatch

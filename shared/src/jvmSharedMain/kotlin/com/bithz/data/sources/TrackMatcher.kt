@@ -255,7 +255,9 @@ object TrackMatcher {
             // the only way through the wider window. Exact title/version plus
             // a shared artist is strong enough; a different artist still gets
             // the ordinary 30-second ceiling below.
-            allowVideoDrift = creditedArtist != null,
+            allowVideoDrift = creditedArtist != null &&
+                artistNames(target.artist).isNotEmpty() &&
+                artistNames(candidate.artist).isNotEmpty(),
         ) ?: return null
         val artist = creditedArtist
         // The credits don't merely differ in spelling, they name different
@@ -282,7 +284,10 @@ object TrackMatcher {
         // people. This exact exception is what admitted the 3:30 Lovely
         // track for Yo Yo Honey Singh's 3:31 "Brown Rang" video.
             ?: CREDITS_DISAGREE.takeIf {
-                !target.isVideo && withinSeconds(candidate, target, CREDIT_OVERRIDE_SEC)
+                !target.isVideo &&
+                    wanted.core == got.core &&
+                    withinSeconds(candidate, target, 1) &&
+                    (albumScore(target.album, candidate.albumName) > 0 || contextScore(wanted, got) > 0)
             }
             ?: return null
         val explicit = explicitScore(target.isExplicit, candidate.isExplicit) ?: return null
@@ -498,6 +503,10 @@ object TrackMatcher {
             .map { it.replace(NON_ALNUM, "") }
             .filter { it.isNotEmpty() }
         if (words.isEmpty()) return
+        val first = words.first()
+        if (first == "feat" || first == "ft" || first == "featuring" ||
+            (first == "part" && words.size > 1 && !words[1].all { it.isDigit() })
+        ) return
         if (words.joinToString("") in NEUTRAL_SEGMENTS) return
         val marks = words.filter { it in VERSION_WORDS }
         if (marks.isNotEmpty()) {
@@ -891,7 +900,7 @@ object TrackMatcher {
      * and `parte` is a different word.
      */
     private val PT_BR_FEATURING = Regex(
-        """\bpart\.\s+(?!(?:\d|[ivx]+\b))[^)\]]*[)\]]?|\bpart\s+(?:esp\.?|especial)\b[^)\]]*[)\]]?""",
+        """[(\[](?:\s*part\.\s+(?!(?:\d|[ivx]+\b))|\s*part\s+(?:esp\.?|especial)\b)[^)\]]*[)\]]|\bpart\.\s+(?!(?:\d|[ivx]+\b))[^\-–—|()\[\]]*|\bpart\s+(?:esp\.?|especial)\b[^\-–—|()\[\]]*""",
         RegexOption.IGNORE_CASE,
     )
     /** `~` and the wave dash `〜` join words in Japanese titles ("真夜中のドア〜stay"). */

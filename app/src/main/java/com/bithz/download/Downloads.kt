@@ -1314,9 +1314,20 @@ object Downloads {
             durationMs = parseDurationMs(song.durationText),
             imageUrl = song.thumbnailUrl,
         )
-        val matched = withTimeoutOrNull(12_000L) {
-            SpotifyImporter.matchTrack(queryTrack)
-        } ?: error("Não foi possível encontrar essa música nas fontes disponíveis")
+        var matched: Song? = null
+        for (attempt in 0..1) {
+            matched = withTimeoutOrNull(12_000L) {
+                SpotifyImporter.matchTrack(queryTrack)
+            }
+            if (matched != null || attempt == 1) break
+            kotlinx.coroutines.delay(600L)
+        }
+        if (matched == null) {
+            // Leave sp:/sp-miss: intact so routeFor() tries active SourceRegistry
+            // sources (SoundCloud, JioSaavn, Addons) by metadata before failing.
+            Log.w(TAG, "YT Music match missed for Spotify $spotifyId (${song.title}); trying other sources")
+            return song
+        }
         val resolved = matched.copy(thumbnailUrl = matched.thumbnailUrl ?: song.thumbnailUrl)
         SpotifyMatchCache.put(spotifyId, resolved)
         Log.d(TAG, "resolved Spotify track $spotifyId -> ${resolved.videoId} (${resolved.title})")
@@ -1621,6 +1632,9 @@ object Downloads {
         if (row != null) {
             val name = SourceRegistry.config(row.first)?.displayName ?: "its source"
             error("Couldn't download this song from $name — check that it's still connected")
+        }
+        if (track.isUnresolvedSpotify) {
+            error("Não foi possível encontrar essa música nas fontes disponíveis")
         }
         // MediaStore.Audio refuses audio/webm on affected Android versions.
         // Keep Opus for app-private downloads, but pin exported downloads to
