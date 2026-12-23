@@ -196,6 +196,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // of live files — still sees a fully loaded one.
         val recordInit = thread(name = "startup-records") {
             Downloads.init(this)
+            com.bithz.data.spotify.SpotifyMatchCache.init(this)
         }
         // The device's own listening record. Opened here rather than in
         // PlaybackService because the Replay page reads it from the UI side and

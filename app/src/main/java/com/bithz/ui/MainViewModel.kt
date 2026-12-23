@@ -32,6 +32,7 @@ import com.bithz.data.model.SPOTIFY_MISSING_PREFIX
 import com.bithz.data.model.SPOTIFY_PENDING_PREFIX
 import com.bithz.data.spotify.SPOTIFY_PAGE_PREFIX
 import com.bithz.data.spotify.SpotifyImporter
+import com.bithz.data.spotify.SpotifyMatchCache
 import com.bithz.data.spotify.SpotifyLibrary
 import com.bithz.data.spotify.SpotifyTrack
 import com.bithz.data.lyrics.EmbeddedLyrics
@@ -3271,9 +3272,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (it.browseId == browseId) it.copy(thumbnailUrl = cover) else it
                 }
             }
+            fun SpotifyTrack.cachedOrPending(): Song =
+                SpotifyMatchCache.get(id)?.let { cached ->
+                    cached.copy(thumbnailUrl = cached.thumbnailUrl ?: imageUrl)
+                } ?: asPendingSong()
+
             val tracks = runCatching {
                 SpotifyLibrary.tracks(playlistId) { soFar ->
-                    setSongs(UiState.Success(soFar.map { it.asPendingSong() }))
+                    setSongs(UiState.Success(soFar.map { it.cachedOrPending() }))
                 }
             }.getOrElse {
                 setSongs(UiState.Error(it.message ?: text(R.string.failed)))
@@ -3283,9 +3289,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 setSongs(UiState.Error(text(R.string.spotify_empty_tracks)))
                 return@launch
             }
+            // Show cached tracks immediately and only resolve new/uncached ones (incremental sync).
+            setSongs(UiState.Success(tracks.map { it.cachedOrPending() }))
             val gate = Semaphore(SPOTIFY_MATCH_PARALLELISM)
             coroutineScope {
                 tracks.forEachIndexed { index, track ->
+                    if (SpotifyMatchCache.get(track.id) != null) return@forEachIndexed
                     launch(Dispatchers.IO) {
                         gate.withPermit {
                             if (!open()) return@withPermit
@@ -3299,6 +3308,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 null
                             }
                             val found = match?.copy(thumbnailUrl = match.thumbnailUrl ?: track.imageUrl)
+                                ?.also { SpotifyMatchCache.put(track.id, it) }
                                 ?: track.asPendingSong().let {
                                     it.copy(videoId = SPOTIFY_MISSING_PREFIX + track.id)
                                 }

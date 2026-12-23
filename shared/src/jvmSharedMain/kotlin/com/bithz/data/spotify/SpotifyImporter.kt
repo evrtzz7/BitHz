@@ -162,19 +162,26 @@ object SpotifyImporter {
      */
     suspend fun matchTrack(track: SpotifyTrack): Song? {
         val query = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
-        val candidates = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()
+        if (query.isBlank()) return null
+        val target = TrackMatcher.Target(
+            title = track.title,
+            artist = track.artist,
+            durationSec = track.durationMs.takeIf { it > 0 }?.div(1000),
+            album = track.album,
+        )
+        val songCandidates = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()
             ?.filterIsInstance<SearchResult.Track>()
             ?.map { it.song }
             .orEmpty()
-        return TrackMatcher.best(
-            candidates,
-            TrackMatcher.Target(
-                title = track.title,
-                artist = track.artist,
-                durationSec = track.durationMs.takeIf { it > 0 }?.div(1000),
-                album = track.album,
-            ),
-        ) ?: candidates.firstOrNull()
+        TrackMatcher.best(songCandidates, target)?.let { return it }
+        songCandidates.firstOrNull()?.let { return it }
+
+        // Fallback broader search (includes videos / live / non-catalogue uploads).
+        val allCandidates = YtMusicRepository.search(query, SearchFilter.ALL).getOrNull()
+            ?.filterIsInstance<SearchResult.Track>()
+            ?.map { it.song }
+            .orEmpty()
+        return TrackMatcher.best(allCandidates, target) ?: allCandidates.firstOrNull()
     }
 
     /** Tracks the embed page lists before it cuts off. */

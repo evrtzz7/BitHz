@@ -16,7 +16,13 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.bithz.data.innertube.StreamResolver
+import com.bithz.data.model.SPOTIFY_MISSING_PREFIX
+import com.bithz.data.model.SPOTIFY_PENDING_PREFIX
 import com.bithz.data.model.Song
+import com.bithz.data.model.isUnresolvedSpotify
+import com.bithz.data.spotify.SpotifyImporter
+import com.bithz.data.spotify.SpotifyMatchCache
+import com.bithz.data.spotify.SpotifyTrack
 import com.bithz.data.settings.AppSettings
 import com.bithz.data.settings.DownloadQuality
 import com.bithz.data.sources.SourceRegistry
@@ -1281,11 +1287,47 @@ object Downloads {
      * running for a track that is still queued — or for one that gets cancelled
      * before its turn — and a preparation is not a download.
      */
+    private fun parseDurationMs(durationText: String?): Int {
+        val parts = durationText?.trim()?.split(":")?.mapNotNull { it.toIntOrNull() } ?: return 0
+        return when (parts.size) {
+            2 -> (parts[0] * 60 + parts[1]) * 1_000
+            3 -> (parts[0] * 3_600 + parts[1] * 60 + parts[2]) * 1_000
+            else -> 0
+        }
+    }
+
+    private suspend fun resolveSpotifyIfNeeded(context: Context, song: Song): Song {
+        if (!song.isUnresolvedSpotify) return song
+        val spotifyId = song.videoId
+            .removePrefix(SPOTIFY_PENDING_PREFIX)
+            .removePrefix(SPOTIFY_MISSING_PREFIX)
+            .trim()
+        SpotifyMatchCache.ensureLoaded(context)
+        SpotifyMatchCache.get(spotifyId)?.let { cached ->
+            return cached.copy(thumbnailUrl = cached.thumbnailUrl ?: song.thumbnailUrl)
+        }
+        val queryTrack = SpotifyTrack(
+            id = spotifyId,
+            title = song.title,
+            artist = song.artist,
+            album = song.albumName,
+            durationMs = parseDurationMs(song.durationText),
+            imageUrl = song.thumbnailUrl,
+        )
+        val matched = withTimeoutOrNull(12_000L) {
+            SpotifyImporter.matchTrack(queryTrack)
+        } ?: error("Não foi possível encontrar essa música nas fontes disponíveis")
+        val resolved = matched.copy(thumbnailUrl = matched.thumbnailUrl ?: song.thumbnailUrl)
+        SpotifyMatchCache.put(spotifyId, resolved)
+        Log.d(TAG, "resolved Spotify track $spotifyId -> ${resolved.videoId} (${resolved.title})")
+        return resolved
+    }
+
     internal suspend fun prepare(context: Context, song: Song): Prepared = withContext(Dispatchers.IO) {
-        // Downloads preserve the exact item the listener picked. Catalogue
-        // matching is a manual playback action and must not silently change a
-        // download or its filename.
-        val track = song
+        // Resolve Spotify-only placeholders (sp:/sp-miss:) just-in-time from
+        // cache or multi-source search so "Baixar tudo" works even on a fresh
+        // install before the playlist finishes matching rows.
+        val track = resolveSpotifyIfNeeded(context, song)
         // Read once, here, for the whole of this track. Both routes below
         // and the re-resolve inside [Downloader.fetch] have to agree on
         // which rung they are fetching, and re-reading the setting per call
@@ -1308,20 +1350,23 @@ object Downloads {
         // and a FLAC already on disk is the song whatever the setting.
         LOSSLESS_EXTENSIONS.firstNotNullOfOrNull { extension ->
             DownloadStore.existing(context, DownloadStore.fileNameFor(track, extension))
-        }?.takeIf { uri -> isOwnedDownload(song.videoId, uri.toString(), _saved.value) }?.let { uri ->
-            return@withContext Prepared(song.videoId, track, route = null, alreadyAt = uri)
+        }?.takeIf { uri ->
+            isOwnedDownload(song.videoId, uri.toString(), _saved.value) ||
+                isOwnedDownload(track.videoId, uri.toString(), _saved.value)
+        }?.let { uri ->
+            return@withContext Prepared(track.videoId, track, route = null, alreadyAt = uri)
         }
 
         // Asked for from the Cached songs folder: the copy already on disk is
         // the answer, if it is whole. See [fromCache].
-        if (fromCache.remove(song.videoId)) {
-            AudioCache.completeCopyOf(song.videoId)?.let(::cachedRoute)?.let { route ->
-                Log.d(TAG, "downloading ${song.videoId} from the song cache as .${route.extension}")
-                return@withContext Prepared(song.videoId, track, route = route, alreadyAt = null)
+        if (fromCache.remove(song.videoId) || (track.videoId != song.videoId && fromCache.remove(track.videoId))) {
+            AudioCache.completeCopyOf(track.videoId)?.let(::cachedRoute)?.let { route ->
+                Log.d(TAG, "downloading ${track.videoId} from the song cache as .${route.extension}")
+                return@withContext Prepared(track.videoId, track, route = route, alreadyAt = null)
             }
         }
         DownloadTestRoute.routeFor(context, track)?.let { route ->
-            return@withContext Prepared(song.videoId, track, route = route, alreadyAt = null)
+            return@withContext Prepared(track.videoId, track, route = route, alreadyAt = null)
         }
         val route = try {
             routeFor(context, track, quality)
@@ -1330,12 +1375,12 @@ object Downloads {
         } catch (e: Exception) {
             // No connection, or nothing would resolve. A complete copy in the
             // song cache is still the song, and better saved than refused.
-            AudioCache.completeCopyOf(song.videoId)?.let(::cachedRoute)
-                ?.also { Log.w(TAG, "${song.videoId} could not be fetched (${e.message}); saving the cached copy") }
+            AudioCache.completeCopyOf(track.videoId)?.let(::cachedRoute)
+                ?.also { Log.w(TAG, "${track.videoId} could not be fetched (${e.message}); saving the cached copy") }
                 ?: throw e
         }
-        Log.d(TAG, "downloading ${song.videoId} as .${route.extension} (${route.describe}, ${quality.label})")
-        Prepared(song.videoId, track, route = route, alreadyAt = null)
+        Log.d(TAG, "downloading ${track.videoId} as .${route.extension} (${route.describe}, ${quality.label})")
+        Prepared(track.videoId, track, route = route, alreadyAt = null)
     }
 
     /**
