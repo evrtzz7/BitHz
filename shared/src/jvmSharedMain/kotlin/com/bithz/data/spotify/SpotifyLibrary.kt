@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -323,7 +324,7 @@ object SpotifyLibrary {
         for (chunk in uris.chunked(100)) {
             val payload = buildJsonObject {
                 putJsonArray("items") {
-                    chunk.forEach { uri -> putJsonObject { put("uri", uri) } }
+                    chunk.forEach { uri -> addJsonObject { put("uri", uri) } }
                 }
                 snapshotId?.takeIf { it.isNotBlank() }?.let { put("snapshot_id", it) }
             }.toString()
