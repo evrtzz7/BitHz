@@ -1249,7 +1249,6 @@ object Innertube {
                 // id is minted on the first call and reused for the session.
                 header("X-YouTube-Client-Name", WEB_REMIX_CLIENT_ID)
                 header("X-YouTube-Client-Version", clientVersion)
-                val lang = currentLanguage
                 val anonVisitor = if (cookie == null) visitorData else null
                 anonVisitor?.let { header("X-Goog-Visitor-Id", it) }
                 cookie?.let { c ->
@@ -1322,8 +1321,10 @@ object Innertube {
                 header("X-YouTube-Client-Name", clientId)
                 header("X-YouTube-Client-Version", clientVersion)
                 header("Accept-Language", acceptLanguageHeader)
-                parameter("hl", currentLanguage)
-                visitorData?.let { header("X-Goog-Visitor-Id", it) }
+                val lang = currentLanguage
+                val anonVisitor = if (cookie == null) visitorData else null
+                parameter("hl", lang)
+                anonVisitor?.let { header("X-Goog-Visitor-Id", it) }
                 // No Cookie / Authorization headers — anonymous request.
                 setBody(
                     buildJsonObject {
@@ -1333,7 +1334,7 @@ object Innertube {
                                 put("clientVersion", clientVersion)
                                 put("hl", lang)
                                 region?.let { put("gl", it) }
-                                visitorData?.let { put("visitorData", it) }
+                                anonVisitor?.let { put("visitorData", it) }
                             }
                             putJsonObject("user") {
                                 put("lockedSafetyMode", false)
