@@ -158,15 +158,16 @@ object SourceRegistry {
         prefs = EncryptedPrefs.open(context, "bitchord_sources", "bitchord_sources_plain")
 
         val stored = prefs.getString(KEY_SOURCES, null)?.let(::decodeStored) ?: emptyList()
-        val multiFontesDone = prefs.getBoolean(KEY_SOURCES_MULTIFONTES_V1, false)
-        val after = sourcesForInit(stored, forceJioSaavnOff = false, enableMultiFontes = !multiFontesDone)
+        val allSourcesDone = prefs.getBoolean(KEY_SOURCES_ALL_SOURCES_V2, false)
+        val after = sourcesForInit(stored, forceJioSaavnOff = false, enableMultiFontes = !allSourcesDone)
 
         publish(after, persist = false)
-        if (after != stored || !multiFontesDone) {
+        if (after != stored || !allSourcesDone) {
             prefs.edit()
                 .putString(KEY_SOURCES, json.encodeToString(ListSerializer(SourceConfig.serializer()), after))
                 .putBoolean(KEY_JIOSAAVN_OPT_IN_V1, true)
                 .putBoolean(KEY_SOURCES_MULTIFONTES_V1, true)
+                .putBoolean(KEY_SOURCES_ALL_SOURCES_V2, true)
                 .apply()
         }
     }
@@ -622,6 +623,10 @@ object SourceRegistry {
         SourceKind.SOUNDCLOUD -> SoundCloudSource(config)
         SourceKind.BANDCAMP -> BandcampSource(config)
         SourceKind.AUDIUS -> AudiusSource(config)
+        SourceKind.NEWPIPE_YOUTUBE -> NewPipeYouTubeSource(config)
+        SourceKind.PIPED -> PipedSource(config)
+        SourceKind.INVIDIOUS -> InvidiousSource(config)
+        SourceKind.INTERNET_ARCHIVE -> InternetArchiveSource(config)
         SourceKind.YOUTUBE -> YouTubeSource(config)
     }
 
@@ -666,12 +671,23 @@ object SourceRegistry {
             .build()
             .toString()
 
-    private val BUILT_IN_KINDS = listOf(SourceKind.JIOSAAVN, SourceKind.SOUNDCLOUD, SourceKind.BANDCAMP, SourceKind.AUDIUS, SourceKind.YOUTUBE)
+    private val BUILT_IN_KINDS = listOf(
+        SourceKind.JIOSAAVN,
+        SourceKind.SOUNDCLOUD,
+        SourceKind.BANDCAMP,
+        SourceKind.AUDIUS,
+        SourceKind.NEWPIPE_YOUTUBE,
+        SourceKind.PIPED,
+        SourceKind.INVIDIOUS,
+        SourceKind.INTERNET_ARCHIVE,
+        SourceKind.YOUTUBE,
+    )
 
     private const val KEY_SOURCES = "sources"
     /** One-shot migration: existing users must explicitly opt in again. */
     private const val KEY_JIOSAAVN_OPT_IN_V1 = "jiosaavn_opt_in_v1"
     private const val KEY_SOURCES_MULTIFONTES_V1 = "sources_multifontes_v1"
+    private const val KEY_SOURCES_ALL_SOURCES_V2 = "sources_all_sources_v2"
     private const val PREFIX = "src:"
     private const val SEPARATOR = "::"
 }

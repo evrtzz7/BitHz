@@ -949,7 +949,7 @@ object SourceResolver {
      */
     suspend fun matchForSpotifyFallback(
         target: TrackMatcher.Target,
-        timeoutMs: Long = 8_000L,
+        timeoutMs: Long = 12_000L,
     ): Song? = coroutineScope {
         if (target.title.isBlank()) return@coroutineScope null
         val sources = SourceRegistry.active().filter { it.kind != SourceKind.YOUTUBE }
@@ -968,10 +968,11 @@ object SourceResolver {
                             emptyList()
                         }
                         if (candidates.isEmpty()) continue
-                        val ranked = TrackMatcher.ranked(candidates, target)
-                            .filter { TrackMatcher.withinSeconds(it, target, FALLBACK_DRIFT_SEC) }
-                        val hit = ranked.firstOrNull { TrackMatcher.sharesArtist(target.artist, it.artist) }
-                            ?: ranked.firstOrNull()
+                        val allRanked = TrackMatcher.ranked(candidates, target)
+                        val nearDuration = allRanked.filter { TrackMatcher.withinSeconds(it, target, FALLBACK_DRIFT_SEC) }
+                        val hit = nearDuration.firstOrNull { TrackMatcher.sharesArtist(target.artist, it.artist) }
+                            ?: nearDuration.firstOrNull()
+                            ?: allRanked.firstOrNull { TrackMatcher.sharesArtist(target.artist, it.artist) }
                         if (hit != null) return@async hit
                     }
                     null
@@ -1651,7 +1652,7 @@ object SourceResolver {
      * else.
      */
     private const val UPGRADE_DRIFT_SEC = 2
-    private const val FALLBACK_DRIFT_SEC = 6
+    private const val FALLBACK_DRIFT_SEC = 10
 
     /**
      * How close two runtimes have to be to be the same cut of a song.

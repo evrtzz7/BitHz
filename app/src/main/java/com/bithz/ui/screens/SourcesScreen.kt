@@ -879,6 +879,10 @@ private fun SourceRow(
                 SourceKind.SOUNDCLOUD -> SfIcons.GraphicEq
                 SourceKind.BANDCAMP -> SfIcons.Album
                 SourceKind.AUDIUS -> SfIcons.Waves
+                SourceKind.NEWPIPE_YOUTUBE -> SfIcons.PlayCircle
+                SourceKind.PIPED -> SfIcons.Cloud
+                SourceKind.INVIDIOUS -> SfIcons.CloudDone
+                SourceKind.INTERNET_ARCHIVE -> SfIcons.LibraryMusic
                 SourceKind.YOUTUBE -> SfIcons.PlayCircle
             },
             contentDescription = null,

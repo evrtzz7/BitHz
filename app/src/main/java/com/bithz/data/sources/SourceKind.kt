@@ -167,6 +167,46 @@ enum class SourceKind(
         rank = 2,
     ),
 
+    NEWPIPE_YOUTUBE(
+        label = "YouTube (NewPipe)",
+        detail = "Busca ampla no YouTube comum via NewPipeExtractor (clipes, lyric videos, ao vivo e remixes).",
+        labels = listOf("YouTube", "Amplo"),
+        needsServer = false,
+        canServeLossless = false,
+        worthPrefetching = false,
+        rank = 2,
+    ),
+
+    PIPED(
+        label = "Piped",
+        detail = "Espelhos públicos do Piped para áudio do YouTube quando a API direta limita.",
+        labels = listOf("Piped", "Espelho"),
+        needsServer = false,
+        canServeLossless = false,
+        worthPrefetching = false,
+        rank = 2,
+    ),
+
+    INVIDIOUS(
+        label = "Invidious",
+        detail = "Espelhos públicos do Invidious descobertos automaticamente (fallback YouTube).",
+        labels = listOf("Invidious", "Espelho"),
+        needsServer = false,
+        canServeLossless = false,
+        worthPrefetching = false,
+        rank = 2,
+    ),
+
+    INTERNET_ARCHIVE(
+        label = "Internet Archive",
+        detail = "Catálogo público do archive.org (MP3/OGG/FLAC direto, sem login).",
+        labels = listOf("Archive", "FLAC/MP3"),
+        needsServer = false,
+        canServeLossless = true,
+        worthPrefetching = false,
+        rank = 2,
+    ),
+
     /**
      * The source the app was built on, listed here so it always has a fixed
      * place: second, behind the module source. It cannot be removed — see
