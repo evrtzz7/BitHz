@@ -265,7 +265,7 @@ fun DownloadManagerPage(
                 // per-row bars below are about one track each; this is the one
                 // that answers "how much longer", which is what someone opening
                 // this page mid-album wants.
-                if (session.busy) {
+                if (session.busy && session.fraction > 0f) {
                     LinearProgressIndicator(
                         progress = { session.fraction },
                         modifier = Modifier
@@ -373,20 +373,20 @@ private fun DownloadManagerRow(
             when (progress) {
                 is DownloadProgress.Queued -> RowStatus(stringResource(R.string.queued))
                 is DownloadProgress.Running -> {
-                    LinearProgressIndicator(
-                        // Indeterminate until the first response names a
-                        // length — a bar frozen at nothing reads as broken.
-                        progress = { progress.fraction },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                        strokeCap = StrokeCap.Round,
-                        gapSize = 0.dp,
-                        drawStopIndicator = {},
-                    )
-                    Spacer(Modifier.height(3.dp))
+                    if (progress.fraction > 0f) {
+                        LinearProgressIndicator(
+                            progress = { progress.fraction },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                            strokeCap = StrokeCap.Round,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {},
+                        )
+                        Spacer(Modifier.height(3.dp))
+                    }
                     RowStatus(
                         if (progress.fraction > 0f) {
                             stringResource(R.string.downloading_progress, (progress.fraction * 100).toInt())

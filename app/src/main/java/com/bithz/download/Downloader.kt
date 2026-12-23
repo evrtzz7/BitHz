@@ -116,6 +116,7 @@ object Downloader {
             }
 
             response.use {
+                if (position > 0L && it.code == 200) error("Server ignored Range header (HTTP 200)")
                 if (it.code !in 200..299) error("Download failed (HTTP ${it.code})")
                 val body = it.body ?: error("Download failed: empty response")
                 val source = body.byteStream()

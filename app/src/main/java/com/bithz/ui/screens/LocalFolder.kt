@@ -909,25 +909,12 @@ private fun RowDownloadButton(song: Song, palette: ArtworkPalette, onDownload: (
         contentAlignment = Alignment.Center,
     ) {
         when (state) {
-            is DownloadState.Queued -> CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = palette.accent,
+            is DownloadState.Queued, is DownloadState.Running -> Icon(
+                Icons.Rounded.Download,
+                contentDescription = stringResource(R.string.cancel),
+                tint = palette.onBackgroundVariant,
+                modifier = Modifier.size(20.dp),
             )
-            is DownloadState.Running -> if (state.fraction > 0f) {
-                CircularProgressIndicator(
-                    progress = { state.fraction },
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = palette.accent,
-                )
-            } else {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = palette.accent,
-                )
-            }
             is DownloadState.Failed -> Icon(
                 Icons.Rounded.ErrorOutline,
                 contentDescription = stringResource(R.string.retry),

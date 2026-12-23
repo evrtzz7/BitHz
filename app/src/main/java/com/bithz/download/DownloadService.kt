@@ -235,7 +235,7 @@ class DownloadService : Service() {
             .setContentTitle(title)
             .setContentText(text)
             // Indeterminate until something has a length to measure against.
-            .setProgress(100, percent, runningStates.isEmpty())
+            .setProgress(100, percent, runningStates.none { it.fraction > 0f })
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
@@ -270,7 +270,7 @@ class DownloadService : Service() {
         const val ACTION_CANCEL_ALL = "com.bithz.download.CANCEL_ALL"
 
         /** Four updates a second is smooth; the shade coalesces anything faster anyway. */
-        const val PROGRESS_REFRESH_MS = 250L
+        const val PROGRESS_REFRESH_MS = 1_000L
 
         /**
          * How many tracks are fetched at once.
@@ -284,7 +284,7 @@ class DownloadService : Service() {
          * also the point past which a failure gets hard to read: eight rows
          * moving at once is a wall of text, not a download.
          */
-        const val WORKERS = 4
+        const val WORKERS = 2
 
         /**
          * How long a worker keeps looking at an empty queue before it accepts
