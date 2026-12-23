@@ -1325,6 +1325,7 @@ private fun ReleaseHeader(
                         PlaylistMixSheet(
                             playlistTitle = page.title,
                             initialConfig = currentMix,
+                            songs = songs,
                             onSave = { cfg ->
                                 LocalPlaylistStore.updateMixConfig(page.browseId, cfg)
                                 LocalPlaylistStore.activePlaybackPlaylistId = if (cfg.enabled) page.browseId else LocalPlaylistStore.activePlaybackPlaylistId
@@ -1345,7 +1346,7 @@ private fun ReleaseHeader(
                     }
                     return@Row
                 }
-                val isSpotifyHeader = page.browseId.startsWith(SPOTIFY_PAGE_PREFIX)
+                val isSpotifyHeader = page.browseId.startsWith(SPOTIFY_PAGE_PREFIX) || page.type == BrowseType.PLAYLIST
                 val externalMixMap by LocalPlaylistStore.externalMixConfigs.collectAsStateWithLifecycle()
                 val spotifyMix = if (isSpotifyHeader) externalMixMap[page.browseId] else null
                 var showSpotifyMixSheet by remember(page.browseId) { mutableStateOf(false) }
@@ -1383,6 +1384,7 @@ private fun ReleaseHeader(
                         PlaylistMixSheet(
                             playlistTitle = page.title,
                             initialConfig = spotifyMix,
+                            songs = songs,
                             onSave = { cfg ->
                                 LocalPlaylistStore.updateMixConfig(page.browseId, cfg)
                                 LocalPlaylistStore.activePlaybackPlaylistId = if (cfg.enabled) page.browseId else LocalPlaylistStore.activePlaybackPlaylistId
