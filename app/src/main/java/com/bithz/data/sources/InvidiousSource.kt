@@ -52,6 +52,7 @@ class InvidiousSource(
                     client.newCall(req).execute().use { resp ->
                         if (!resp.isSuccessful) return@use emptyList()
                         val body = resp.body?.string().orEmpty()
+                        if (body.isBlank()) return@use emptyList()
                         val arr = json.parseToJsonElement(body).jsonArray
                         arr.take(limit).mapNotNull { el ->
                             val obj = el as? JsonObject ?: return@mapNotNull null
@@ -74,6 +75,8 @@ class InvidiousSource(
                             )
                         }
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (_: Throwable) {
                     emptyList()
                 }
@@ -96,6 +99,7 @@ class InvidiousSource(
                     client.newCall(req).execute().use { resp ->
                         if (!resp.isSuccessful) return@use null
                         val body = resp.body?.string().orEmpty()
+                        if (body.isBlank()) return@use null
                         val root = json.parseToJsonElement(body).jsonObject
                         val durationSec = root["lengthSeconds"]?.jsonPrimitive?.intOrNull?.takeIf { it > 0 }
                         val formats = root["adaptiveFormats"]?.jsonArray ?: return@use null
@@ -125,11 +129,14 @@ class InvidiousSource(
                                 format = StreamFormat(
                                     codec = bestCodec,
                                     kbps = (bestBitrate / 1000).takeIf { k -> k > 0 } ?: 128,
+                                    kbpsInferred = bestBitrate <= 0,
                                 ),
                                 durationSec = durationSec,
                             )
                         }
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (_: Throwable) {
                     null
                 }
@@ -160,15 +167,15 @@ class InvidiousSource(
                     if (type == "https" && api && !uri.isNullOrBlank()) uri else null
                 }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Throwable) {
             emptyList()
         }
-        if (fetched.isNotEmpty()) {
-            cachedInstances = fetched
-            cachedAtMs = now
-            return fetched
-        }
-        return FALLBACK_INSTANCES
+        val result = fetched.ifEmpty { FALLBACK_INSTANCES }
+        cachedInstances = result
+        cachedAtMs = now
+        return result
     }
 
     companion object {

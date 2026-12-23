@@ -50,13 +50,19 @@ class InternetArchiveSource(
                 client.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) return@withContext emptyList()
                     val body = resp.body?.string().orEmpty()
+                    if (body.isBlank()) return@withContext emptyList()
                     val docs = json.parseToJsonElement(body).jsonObject["response"]
                         ?.jsonObject?.get("docs")?.jsonArray ?: return@withContext emptyList()
                     docs.mapNotNull { el ->
                         val obj = el as? JsonObject ?: return@mapNotNull null
                         val id = obj["identifier"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
                             ?: return@mapNotNull null
-                        val title = obj["title"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+                        val titleEl = obj["title"]
+                        val title = when (titleEl) {
+                            is kotlinx.serialization.json.JsonArray ->
+                                titleEl.firstOrNull()?.jsonPrimitive?.contentOrNull.orEmpty()
+                            else -> titleEl?.jsonPrimitive?.contentOrNull.orEmpty()
+                        }.trim()
                         if (title.isBlank()) return@mapNotNull null
                         val artistEl = obj["creator"]
                         val artist = when (artistEl) {
@@ -73,6 +79,8 @@ class InternetArchiveSource(
                         )
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Throwable) {
                 emptyList()
             }
@@ -83,32 +91,43 @@ class InternetArchiveSource(
         if (trackId.isBlank()) return null
         return withContext(Dispatchers.IO) {
             try {
-                val encodedId = URLEncoder.encode(trackId, "UTF-8")
+                val encodedId = URLEncoder.encode(trackId, "UTF-8").replace("+", "%20")
                 val req = Request.Builder()
                     .url("https://archive.org/metadata/$encodedId/files")
                     .header("Accept", "application/json")
                     .build()
                 client.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) return@withContext null
-                    val files = json.parseToJsonElement(resp.body?.string().orEmpty())
+                    val body = resp.body?.string().orEmpty()
+                    if (body.isBlank()) return@withContext null
+                    val files = json.parseToJsonElement(body)
                         .jsonObject["result"]?.jsonArray ?: return@withContext null
-                    val picked = files.mapNotNull { it as? JsonObject }.firstOrNull { obj ->
-                        val name = obj["name"]?.jsonPrimitive?.contentOrNull.orEmpty().lowercase()
-                        name.endsWith(".flac") || name.endsWith(".mp3") || name.endsWith(".ogg")
-                    } ?: return@withContext null
-                    val name = picked["name"]?.jsonPrimitive?.contentOrNull ?: return@withContext null
-                    val lower = name.lowercase()
-                    val (codec, kbps, lossless) = when {
-                        lower.endsWith(".flac") -> Triple("flac", null, true)
-                        lower.endsWith(".ogg") -> Triple("opus", 160, false)
-                        else -> Triple("mp3", 192, false)
+                    val candidates = files.mapNotNull { it as? JsonObject }.mapNotNull { obj ->
+                        val name = obj["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                        val lower = name.lowercase(java.util.Locale.ROOT)
+                        when {
+                            lower.endsWith(".flac") -> name to 0
+                            lower.endsWith(".mp3") && !lower.contains("_64kb") -> name to 1
+                            lower.endsWith(".ogg") -> name to 2
+                            lower.endsWith(".mp3") -> name to 3
+                            else -> null
+                        }
                     }
-                    val filePath = name.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+                    val picked = candidates.minByOrNull { it.second }?.first ?: return@withContext null
+                    val lower = picked.lowercase(java.util.Locale.ROOT)
+                    val (codec, kbps) = when {
+                        lower.endsWith(".flac") -> "flac" to null
+                        lower.endsWith(".ogg") -> "opus" to 160
+                        else -> "mp3" to 192
+                    }
+                    val filePath = picked.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
                     SourceStream(
                         url = "https://archive.org/download/$encodedId/$filePath",
-                        format = StreamFormat(codec = codec, kbps = kbps, isLossless = lossless),
+                        format = StreamFormat(codec = codec, kbps = kbps, kbpsInferred = kbps != null),
                     )
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Throwable) {
                 null
             }

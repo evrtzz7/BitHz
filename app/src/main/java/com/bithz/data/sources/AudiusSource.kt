@@ -77,6 +77,8 @@ class AudiusSource(
                         )
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Throwable) {
                 emptyList()
             }
@@ -89,7 +91,7 @@ class AudiusSource(
         val url = "$API_BASE/tracks/$encodedId/stream?app_name=$APP_NAME"
         return SourceStream(
             url = url,
-            format = StreamFormat(codec = "mp3", kbps = 320),
+            format = StreamFormat(codec = "mp3", kbps = 320, kbpsInferred = true),
         )
     }
 

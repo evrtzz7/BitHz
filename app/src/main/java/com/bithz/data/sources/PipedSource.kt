@@ -49,6 +49,7 @@ class PipedSource(
                     client.newCall(req).execute().use { resp ->
                         if (!resp.isSuccessful) return@use emptyList()
                         val body = resp.body?.string().orEmpty()
+                        if (body.isBlank()) return@use emptyList()
                         val root = json.parseToJsonElement(body).jsonObject
                         val items = root["items"]?.jsonArray ?: return@use emptyList()
                         items.take(limit).mapNotNull { el ->
@@ -71,6 +72,8 @@ class PipedSource(
                             )
                         }
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (_: Throwable) {
                     emptyList()
                 }
@@ -93,6 +96,7 @@ class PipedSource(
                     client.newCall(req).execute().use { resp ->
                         if (!resp.isSuccessful) return@use null
                         val body = resp.body?.string().orEmpty()
+                        if (body.isBlank()) return@use null
                         val root = json.parseToJsonElement(body).jsonObject
                         val durationSec = root["duration"]?.jsonPrimitive?.intOrNull?.takeIf { it > 0 }
                         val audioStreams = root["audioStreams"]?.jsonArray ?: return@use null
@@ -121,11 +125,14 @@ class PipedSource(
                                 format = StreamFormat(
                                     codec = bestCodec,
                                     kbps = (bestBitrate / 1000).takeIf { k -> k > 0 } ?: 128,
+                                    kbpsInferred = bestBitrate <= 0,
                                 ),
                                 durationSec = durationSec,
                             )
                         }
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (_: Throwable) {
                     null
                 }

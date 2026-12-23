@@ -1779,7 +1779,7 @@ object Downloads {
                             ?.stream
                     },
                     budgetMs = SOURCE_LOOKUP_MS,
-                    allowAnyBitrateFallback = track.isUnresolvedSpotify,
+                    allowAnyBitrateFallback = track.isUnresolvedSpotify || SourceRegistry.parseTrackKey(track.videoId) != null,
                 )
             } catch (e: CancellationException) {
                 throw e

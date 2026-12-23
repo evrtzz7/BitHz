@@ -1249,6 +1249,7 @@ object Innertube {
                 // id is minted on the first call and reused for the session.
                 header("X-YouTube-Client-Name", WEB_REMIX_CLIENT_ID)
                 header("X-YouTube-Client-Version", clientVersion)
+                val lang = currentLanguage
                 val anonVisitor = if (cookie == null) visitorData else null
                 anonVisitor?.let { header("X-Goog-Visitor-Id", it) }
                 cookie?.let { c ->
@@ -1330,7 +1331,7 @@ object Innertube {
                             putJsonObject("client") {
                                 put("clientName", clientName)
                                 put("clientVersion", clientVersion)
-                                put("hl", currentLanguage)
+                                put("hl", lang)
                                 region?.let { put("gl", it) }
                                 visitorData?.let { put("visitorData", it) }
                             }

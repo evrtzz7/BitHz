@@ -46,7 +46,7 @@ class NewPipeYouTubeSource(
                 .mapNotNull { item ->
                     val url = item.url?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     val durationSec = item.duration.takeIf { it > 0L }?.toInt()
-                    val thumb = item.thumbnails.maxByOrNull { it.width }?.url?.takeIf { it.isNotBlank() }
+                    val thumb = item.thumbnails.filter { !it.url.isNullOrBlank() }.maxByOrNull { it.width }?.url
                     Song(
                         videoId = SourceRegistry.trackKey(config.id, url),
                         title = item.name.orEmpty().trim(),
@@ -56,6 +56,8 @@ class NewPipeYouTubeSource(
                         sourceQuality = "HIGH",
                     )
                 }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Throwable) {
             emptyList()
         }
@@ -87,13 +89,15 @@ class NewPipeYouTubeSource(
                 )
             }
             null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Throwable) {
             null
         }
     }
 
     private fun toSourceStream(stream: AudioStream, durationSec: Int?): SourceStream {
-        val ext = stream.format?.suffix?.lowercase().orEmpty()
+        val ext = stream.format?.suffix?.lowercase(java.util.Locale.ROOT).orEmpty()
         val codec = when (ext) {
             "m4a", "mp4" -> "mp4"
             "webm", "opus" -> "opus"

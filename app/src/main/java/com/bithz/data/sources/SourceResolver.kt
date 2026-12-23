@@ -845,6 +845,7 @@ object SourceResolver {
                     request,
                     waitForAll = true,
                     strictLength = strictLength,
+                    driftSec = downloadDriftSec,
                 )?.let { keep(it) }
             }
         }
@@ -978,10 +979,16 @@ object SourceResolver {
                     null
                 }
             }
-            for (job in jobs) {
-                val found = job.await()
+            val remaining = jobs.toMutableList()
+            while (remaining.isNotEmpty()) {
+                val (doneJob, found) = kotlinx.coroutines.selects.select {
+                    for (job in remaining) {
+                        job.onAwait { res -> job to res }
+                    }
+                }
+                remaining.remove(doneJob)
                 if (found != null) {
-                    jobs.forEach { it.cancel() }
+                    remaining.forEach { it.cancel() }
                     return@withTimeoutOrNull found
                 }
             }

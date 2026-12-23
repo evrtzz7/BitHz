@@ -561,7 +561,7 @@ private fun HomeShelf.sortedForLibrary(sort: LibrarySort): HomeShelf = when (sor
 /** The library feed whose cards are the account's own — see [PlaylistShelf]. */
 private fun HomeShelf.withoutAutoLiked(): HomeShelf = copy(
     items = items.filterNot { item ->
-        val id = item.browseId?.uppercase().orEmpty()
+        val id = item.browseId?.uppercase(java.util.Locale.ROOT).orEmpty()
         id == "LM" || id == "VLLM" || id == "FEMUSIC_LIKED_VIDEOS"
     },
 )
