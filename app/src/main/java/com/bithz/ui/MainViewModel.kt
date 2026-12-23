@@ -3261,16 +3261,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val playlistId = browseId.removePrefix(SPOTIFY_PAGE_PREFIX)
             fun open() = _detailStack.value.any { it.browseId == browseId }
             fun setSongs(songs: UiState<List<Song>>) {
-                _detailStack.value = _detailStack.value.map {
-                    if (it.browseId == browseId) it.copy(songs = songs) else it
+                _detailStack.update { stack ->
+                    stack.map { if (it.browseId == browseId) it.copy(songs = songs) else it }
                 }
             }
             // The list only had a thumbnail; the full-size cover replaces it
             // once this page has asked for it.
             launch {
                 val cover = runCatching { SpotifyLibrary.cover(playlistId) }.getOrNull() ?: return@launch
-                _detailStack.value = _detailStack.value.map {
-                    if (it.browseId == browseId) it.copy(thumbnailUrl = cover) else it
+                _detailStack.update { stack ->
+                    stack.map { if (it.browseId == browseId) it.copy(thumbnailUrl = cover) else it }
                 }
             }
             fun SpotifyTrack.cachedOrPending(): Song =
@@ -3290,29 +3290,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 setSongs(UiState.Error(text(R.string.spotify_empty_tracks)))
                 return@launch
             }
-            // Show cached tracks immediately and only resolve new/uncached ones (incremental sync).
-            setSongs(UiState.Success(tracks.map { it.cachedOrPending() }))
+            // Snapshot cache once to avoid TOCTOU races between display and matcher launch.
+            val initialRows = tracks.map { it.cachedOrPending() }
+            setSongs(UiState.Success(initialRows))
+            val pendingTracks = tracks.filterIndexed { i, _ -> initialRows[i].videoId.startsWith(SPOTIFY_PENDING_PREFIX) }
             val gate = Semaphore(SPOTIFY_MATCH_PARALLELISM)
             coroutineScope {
-                tracks.forEachIndexed { index, track ->
-                    if (SpotifyMatchCache.get(track.id) != null) return@forEachIndexed
+                pendingTracks.forEach { track ->
                     launch(Dispatchers.IO) {
                         gate.withPermit {
                             if (!open()) return@withPermit
-                            var match: Song? = null
-                            for (attempt in 0..1) {
-                                match = try {
-                                    withTimeoutOrNull(SPOTIFY_MATCH_TIMEOUT_MS) {
-                                        SpotifyImporter.matchTrack(track)
+                            val pendingId = SPOTIFY_PENDING_PREFIX + track.id
+                            var match: Song? = SpotifyMatchCache.get(track.id)
+                            if (match == null) {
+                                for (attempt in 0..1) {
+                                    match = try {
+                                        withTimeoutOrNull(SPOTIFY_MATCH_TIMEOUT_MS) {
+                                            SpotifyImporter.matchTrack(track)
+                                        }
+                                    } catch (e: kotlinx.coroutines.CancellationException) {
+                                        throw e
+                                    } catch (_: Throwable) {
+                                        null
                                     }
+                                    if (match != null || attempt == 1) break
+                                    delay(SPOTIFY_MATCH_RETRY_DELAY_MS)
+                                    if (!open()) return@withPermit
+                                }
+                            }
+                            // Multi-source fallback: JioSaavn, SoundCloud, Bandcamp, Audius, Addons.
+                            if (match == null && open()) {
+                                match = try {
+                                    val target = TrackMatcher.targetOf(track.asPendingSong())
+                                    SourceResolver.matchForSpotifyFallback(target)
                                 } catch (e: kotlinx.coroutines.CancellationException) {
                                     throw e
                                 } catch (_: Throwable) {
                                     null
                                 }
-                                if (match != null || attempt == 1) break
-                                delay(SPOTIFY_MATCH_RETRY_DELAY_MS)
-                                if (!open()) return@withPermit
                             }
                             val found = match?.copy(thumbnailUrl = match.thumbnailUrl ?: track.imageUrl)
                                 ?.also { SpotifyMatchCache.put(track.id, it) }
@@ -3322,8 +3337,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             _detailStack.update { stack ->
                                 stack.map { page ->
                                     val list = (page.songs as? UiState.Success<List<Song>>)?.data
-                                    if (page.browseId == browseId && list != null && index < list.size) {
-                                        page.copy(songs = UiState.Success(list.toMutableList().also { it[index] = found }))
+                                    if (page.browseId == browseId && list != null) {
+                                        val rowIdx = list.indexOfFirst { it.videoId == pendingId }
+                                        if (rowIdx >= 0) {
+                                            page.copy(songs = UiState.Success(list.toMutableList().also { it[rowIdx] = found }))
+                                        } else page
                                     } else page
                                 }
                             }

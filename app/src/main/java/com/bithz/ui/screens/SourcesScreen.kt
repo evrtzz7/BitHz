@@ -877,6 +877,8 @@ private fun SourceRow(
                 SourceKind.MODULE -> SfIcons.Extension
                 SourceKind.JIOSAAVN -> SfIcons.GraphicEq // or some other icon
                 SourceKind.SOUNDCLOUD -> SfIcons.GraphicEq
+                SourceKind.BANDCAMP -> SfIcons.Album
+                SourceKind.AUDIUS -> SfIcons.Waves
                 SourceKind.YOUTUBE -> SfIcons.PlayCircle
             },
             contentDescription = null,

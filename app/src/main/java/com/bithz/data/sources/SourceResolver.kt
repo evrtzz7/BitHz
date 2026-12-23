@@ -752,18 +752,14 @@ object SourceResolver {
         request: StreamRequest = requestForDownload(),
         keep: suspend (SourceStream) -> SourceStream? = { it },
         budgetMs: Long? = null,
+        allowAnyBitrateFallback: Boolean = false,
     ): SourceStream? = coroutineScope {
         val until = budgetMs?.let { System.nanoTime() + it * 1_000_000 }
         if (target.title.isBlank()) return@coroutineScope null
         val wantsLossless = when (request) {
             is StreamRequest.Lossless -> true
             is StreamRequest.Best -> false
-            // Standard, and the one rung the sources are no use for: it is a
-            // ceiling of 128kbps chosen to fit more on the device, and a source
-            // has no way to be asked for *that* rung rather than for the best it
-            // has. JioSaavn's 320 is not a better answer to it, it is the wrong
-            // answer to it. YouTube's ladder is the only one that can be capped.
-            is StreamRequest.Capped -> return@coroutineScope null
+            is StreamRequest.Capped -> if (allowAnyBitrateFallback) false else return@coroutineScope null
         }
         // [SourceRegistry.active] rather than the playback list: a download is
         // not budgeted by the connection's streaming ceiling. What it keeps is
@@ -778,8 +774,13 @@ object SourceResolver {
         // an absent YouTube means everything enabled outranks it, which is
         // already what [rankedAbove] says about a config that isn't in the list.
         val youtubeId = active.firstOrNull { it.kind == SourceKind.YOUTUBE }?.configId
-        val ranked = rankedAbove(youtubeId.orEmpty(), active)
+        val ranked = if (allowAnyBitrateFallback) {
+            active.filter { it.kind != SourceKind.YOUTUBE }
+        } else {
+            rankedAbove(youtubeId.orEmpty(), active)
+        }
         val strictLength = target.durationSec != null
+        val downloadDriftSec = if (allowAnyBitrateFallback) FALLBACK_DRIFT_SEC else UPGRADE_DRIFT_SEC
 
         // Who is in the bit-exact walk, and who is left to the race below it.
         //
@@ -813,6 +814,7 @@ object SourceResolver {
                 StreamRequest.Best,
                 waitForAll = true,
                 strictLength = strictLength,
+                driftSec = downloadDriftSec,
                 refine = { _, stream -> keep(stream) },
                 timeoutMs = budgetMs,
             ) { source, stream ->
@@ -895,7 +897,7 @@ object SourceResolver {
         elsewhereBest.await()?.let { (source, stream) ->
             if (isBetter(stream.format, best?.second?.format)) best = source to stream
         }
-        val lossy = best?.takeIf { beatsYouTubeAac(it.second.format) }
+        val lossy = best?.takeIf { allowAnyBitrateFallback || beatsYouTubeAac(it.second.format) }
         if (lossy == null) {
             losslessOverBudget?.let { (source, stream) ->
                 TrackLog.d(
@@ -938,6 +940,54 @@ object SourceResolver {
      * [streamBest]'s [statesNothingLossy] allowance, deliberately: playback can
      * hand an undescribed URL to the decoder and let it work the codec out.
      */
+    /**
+     * Multi-source fallback matcher for Spotify playlist tracks when YouTube
+     * Music search returns no verified match. Queries all enabled non-YouTube
+     * built-in/custom sources in parallel (JioSaavn, SoundCloud, Bandcamp,
+     * Audius, Addons) and returns the first verified [Song] row (`src:...`)
+     * so the track stays playable and downloadable instead of dimming out.
+     */
+    suspend fun matchForSpotifyFallback(
+        target: TrackMatcher.Target,
+        timeoutMs: Long = 8_000L,
+    ): Song? = coroutineScope {
+        if (target.title.isBlank()) return@coroutineScope null
+        val sources = SourceRegistry.active().filter { it.kind != SourceKind.YOUTUBE }
+        if (sources.isEmpty()) return@coroutineScope null
+        val queries = TrackMatcher.queries(target).take(2)
+        if (queries.isEmpty()) return@coroutineScope null
+        withTimeoutOrNull(timeoutMs) {
+            val jobs = sources.map { source ->
+                async {
+                    for (query in queries) {
+                        val candidates = try {
+                            source.search(query, limit = 8, waitForAll = false, request = null, target = target)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Throwable) {
+                            emptyList()
+                        }
+                        if (candidates.isEmpty()) continue
+                        val ranked = TrackMatcher.ranked(candidates, target)
+                            .filter { TrackMatcher.withinSeconds(it, target, FALLBACK_DRIFT_SEC) }
+                        val hit = ranked.firstOrNull { TrackMatcher.sharesArtist(target.artist, it.artist) }
+                            ?: ranked.firstOrNull()
+                        if (hit != null) return@async hit
+                    }
+                    null
+                }
+            }
+            for (job in jobs) {
+                val found = job.await()
+                if (found != null) {
+                    jobs.forEach { it.cancel() }
+                    return@withTimeoutOrNull found
+                }
+            }
+            null
+        }
+    }
+
     internal fun beatsYouTubeAac(candidate: StreamFormat): Boolean =
         (candidate.kbps ?: 0) > YOUTUBE_BEST_AAC_KBPS
 
@@ -1601,6 +1651,7 @@ object SourceResolver {
      * else.
      */
     private const val UPGRADE_DRIFT_SEC = 2
+    private const val FALLBACK_DRIFT_SEC = 6
 
     /**
      * How close two runtimes have to be to be the same cut of a song.

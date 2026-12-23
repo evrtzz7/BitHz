@@ -6,6 +6,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -95,7 +96,7 @@ object Innertube {
      * version moves every few days, and the one that matters is the one
      * [webRemixVersion] reports.
      */
-    private const val WEB_REMIX_VERSION = "1.20250101.01.00"
+    private const val WEB_REMIX_VERSION = "1.20260401.01.00"
     private const val WEB_REMIX_CLIENT_ID = "67"
 
     /**
@@ -541,6 +542,13 @@ object Innertube {
                 // the caller move to the next one.
                 Log.d(TAG, "not retrying, request timed out: ${e.message}")
                 throw e
+            } catch (e: ResponseException) {
+                val code = e.response.status.value
+                if (code == 429 || code in 500..599) {
+                    Log.d(TAG, "retrying HTTP $code: ${e.message}")
+                } else {
+                    throw e
+                }
             } catch (e: IOException) {
                 Log.d(TAG, "retrying: ${e.message}")
             }
@@ -1241,7 +1249,8 @@ object Innertube {
                 // id is minted on the first call and reused for the session.
                 header("X-YouTube-Client-Name", WEB_REMIX_CLIENT_ID)
                 header("X-YouTube-Client-Version", clientVersion)
-                visitorData?.let { header("X-Goog-Visitor-Id", it) }
+                val anonVisitor = if (cookie == null) visitorData else null
+                anonVisitor?.let { header("X-Goog-Visitor-Id", it) }
                 cookie?.let { c ->
                     header("Cookie", c)
                     // Which account in the jar, and which brand channel of it.
@@ -1259,7 +1268,7 @@ object Innertube {
                                 put("clientVersion", clientVersion)
                                 put("hl", hl)
                                 region?.let { put("gl", it) }
-                                visitorData?.let { put("visitorData", it) }
+                                anonVisitor?.let { put("visitorData", it) }
                             }
                             putJsonObject("user") {
                                 put("lockedSafetyMode", false)

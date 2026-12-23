@@ -147,6 +147,26 @@ enum class SourceKind(
         rank = 2,
     ),
 
+    BANDCAMP(
+        label = "Bandcamp",
+        detail = "Catálogo aberto do Bandcamp (MP3 128 kbps direto, sem login).",
+        labels = listOf("Bandcamp", "128 kbps"),
+        needsServer = false,
+        canServeLossless = false,
+        worthPrefetching = false,
+        rank = 2,
+    ),
+
+    AUDIUS(
+        label = "Audius",
+        detail = "API pública do Audius (MP3 até 320 kbps direto, sem login).",
+        labels = listOf("Audius", "320 kbps"),
+        needsServer = false,
+        canServeLossless = false,
+        worthPrefetching = true,
+        rank = 2,
+    ),
+
     /**
      * The source the app was built on, listed here so it always has a fixed
      * place: second, behind the module source. It cannot be removed — see

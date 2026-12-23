@@ -52,7 +52,7 @@ data class SourceConfig(
      */
     val proxy: SourceProxy = SourceProxy(),
     /** JioSaavn is opt-in because catalogue matches can select the wrong recording. */
-    val enabled: Boolean = kind != SourceKind.JIOSAAVN,
+    val enabled: Boolean = true,
     /**
      * The addon's `allowDownloads`, as its manifest last said. Stored rather
      * than asked each time so the answer is there without a request — see
@@ -158,18 +158,15 @@ object SourceRegistry {
         prefs = EncryptedPrefs.open(context, "bitchord_sources", "bitchord_sources_plain")
 
         val stored = prefs.getString(KEY_SOURCES, null)?.let(::decodeStored) ?: emptyList()
-        val jioOptInMigrationDone = prefs.getBoolean(KEY_JIOSAAVN_OPT_IN_V1, false)
-        val after = sourcesForInit(stored, forceJioSaavnOff = !jioOptInMigrationDone)
+        val multiFontesDone = prefs.getBoolean(KEY_SOURCES_MULTIFONTES_V1, false)
+        val after = sourcesForInit(stored, forceJioSaavnOff = false, enableMultiFontes = !multiFontesDone)
 
-        // Publish state and the migration marker in one preferences edit. If a
-        // process dies after recording the marker but before recording the
-        // disabled source, the next launch would otherwise believe the forced
-        // opt-out had already happened and silently restore the old on state.
         publish(after, persist = false)
-        if (after != stored || !jioOptInMigrationDone) {
+        if (after != stored || !multiFontesDone) {
             prefs.edit()
                 .putString(KEY_SOURCES, json.encodeToString(ListSerializer(SourceConfig.serializer()), after))
                 .putBoolean(KEY_JIOSAAVN_OPT_IN_V1, true)
+                .putBoolean(KEY_SOURCES_MULTIFONTES_V1, true)
                 .apply()
         }
     }
@@ -185,6 +182,7 @@ object SourceRegistry {
     internal fun sourcesForInit(
         stored: List<SourceConfig>,
         forceJioSaavnOff: Boolean,
+        enableMultiFontes: Boolean = false,
     ): List<SourceConfig> {
         // Seeded rather than persisted-on-first-write, so a build adding a new
         // built-in kind picks it up for existing installs too. SourceConfig's
@@ -201,6 +199,7 @@ object SourceRegistry {
                 when {
                     config.kind == SourceKind.YOUTUBE && !config.enabled -> config.copy(enabled = true)
                     config.kind == SourceKind.JIOSAAVN && forceJioSaavnOff -> config.copy(enabled = false)
+                    enableMultiFontes && config.kind in BUILT_IN_KINDS -> config.copy(enabled = true)
                     else -> config
                 }
             }
@@ -621,6 +620,8 @@ object SourceRegistry {
         SourceKind.MODULE -> ModuleSource(config)
         SourceKind.JIOSAAVN -> JioSaavnSource(config)
         SourceKind.SOUNDCLOUD -> SoundCloudSource(config)
+        SourceKind.BANDCAMP -> BandcampSource(config)
+        SourceKind.AUDIUS -> AudiusSource(config)
         SourceKind.YOUTUBE -> YouTubeSource(config)
     }
 
@@ -665,11 +666,12 @@ object SourceRegistry {
             .build()
             .toString()
 
-    private val BUILT_IN_KINDS = listOf(SourceKind.JIOSAAVN, SourceKind.SOUNDCLOUD, SourceKind.YOUTUBE)
+    private val BUILT_IN_KINDS = listOf(SourceKind.JIOSAAVN, SourceKind.SOUNDCLOUD, SourceKind.BANDCAMP, SourceKind.AUDIUS, SourceKind.YOUTUBE)
 
     private const val KEY_SOURCES = "sources"
     /** One-shot migration: existing users must explicitly opt in again. */
     private const val KEY_JIOSAAVN_OPT_IN_V1 = "jiosaavn_opt_in_v1"
+    private const val KEY_SOURCES_MULTIFONTES_V1 = "sources_multifontes_v1"
     private const val PREFIX = "src:"
     private const val SEPARATOR = "::"
 }
