@@ -932,8 +932,8 @@ class CrossfadeController(
      * already in flight (double-tap), or the standby buffer does not arrive in time.
      */
     fun requestManualSkipCrossfade(
-        onFallback: () -> Unit,
         previous: Boolean = false,
+        onFallback: () -> Unit,
     ): Boolean {
         val player = active()
         // Double-tap while already mixing or arming → immediate hard skip.
