@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 320" width="860" height="320" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="860" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b0914"/>
+      <stop offset="50%" stop-color="#110d24"/>
+      <stop offset="100%" stop-color="#080c18"/>
+    </linearGradient>
+    <linearGradient id="borderGlow" x1="0" y1="0" x2="860" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#3b82f6" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#22c55e" stop-opacity="0.5"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="46%" r="36%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.36"/>
+      <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0b0914" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hpGrad" x1="350" y1="45" x2="510" y2="195" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c4b5fd"/>
+      <stop offset="50%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="noteCenter" x1="405" y1="100" x2="455" y2="188" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ede9fe"/>
+      <stop offset="55%" stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="noteBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a78bfa"/>
+      <stop offset="60%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+
+  <style>
+    .phones {
+      transform-origin: 430px 132px;
+      animation: beat 1.6s ease-in-out infinite;
+    }
+    .center-note {
+      transform-origin: 430px 152px;
+      animation: bobNote 1.6s ease-in-out infinite;
+    }
+    .ring1 {
+      transform-origin: 430px 136px;
+      animation: ripple 2.6s ease-out infinite;
+    }
+    .ring2 {
+      transform-origin: 430px 136px;
+      animation: ripple 2.6s ease-out 1.3s infinite;
+    }
+    .f1 { transform-origin: 270px 140px; animation: swayA 3.2s ease-in-out infinite; }
+    .f2 { transform-origin: 215px 96px;  animation: swayB 3.8s ease-in-out 0.4s infinite; }
+    .f3 { transform-origin: 585px 104px; animation: swayA 3.5s ease-in-out 0.7s infinite; }
+    .f4 { transform-origin: 632px 168px; animation: swayB 3.1s ease-in-out 0.2s infinite; }
+
+    .b1 { transform-origin: bottom; transform-box: fill-box; animation: eq1 0.9s ease-in-out infinite; }
+    .b2 { transform-origin: bottom; transform-box: fill-box; animation: eq2 0.75s ease-in-out 0.1s infinite; }
+    .b3 { transform-origin: bottom; transform-box: fill-box; animation: eq3 1.05s ease-in-out 0.2s infinite; }
+    .b4 { transform-origin: bottom; transform-box: fill-box; animation: eq2 0.8s ease-in-out 0.05s infinite; }
+    .b5 { transform-origin: bottom; transform-box: fill-box; animation: eq1 0.95s ease-in-out 0.25s infinite; }
+    .b6 { transform-origin: bottom; transform-box: fill-box; animation: eq3 0.7s ease-in-out 0.15s infinite; }
+    .b7 { transform-origin: bottom; transform-box: fill-box; animation: eq2 1.0s ease-in-out 0.3s infinite; }
+
+    .dot { animation: pulseDot 1.6s ease-in-out infinite; }
+
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      22%      { transform: scale(1.045); }
+      44%      { transform: scale(0.99); }
+      66%      { transform: scale(1.025); }
+    }
+    @keyframes bobNote {
+      0%, 100% { transform: translateY(0px) rotate(-4deg); }
+      25%      { transform: translateY(-7px) rotate(4deg); }
+      50%      { transform: translateY(2px) rotate(-2deg); }
+      75%      { transform: translateY(-5px) rotate(5deg); }
+    }
+    @keyframes ripple {
+      0%   { transform: scale(0.75); opacity: 0.55; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+    @keyframes swayA {
+      0%, 100% { transform: translateY(0px) rotate(-10deg); opacity: 0.75; }
+      50%      { transform: translateY(-16px) rotate(12deg); opacity: 1; }
+    }
+    @keyframes swayB {
+      0%, 100% { transform: translateY(4px) rotate(10deg); opacity: 0.65; }
+      50%      { transform: translateY(-14px) rotate(-12deg); opacity: 0.95; }
+    }
+    @keyframes eq1 { 0%,100% { transform: scaleY(0.35); } 50% { transform: scaleY(1.0); } }
+    @keyframes eq2 { 0%,100% { transform: scaleY(0.95); } 50% { transform: scaleY(0.3); } }
+    @keyframes eq3 { 0%,100% { transform: scaleY(0.5); }  50% { transform: scaleY(1.0); } }
+    @keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  </style>
+
+  <!-- Card background -->
+  <rect x="2" y="2" width="856" height="316" rx="28" fill="url(#bg)" stroke="url(#borderGlow)" stroke-width="2"/>
+  <ellipse cx="430" cy="136" rx="240" ry="120" fill="url(#halo)"/>
+
+  <!-- Expanding soundwave rings -->
+  <circle class="ring1" cx="430" cy="136" r="78" stroke="#8b5cf6" stroke-width="2" fill="none" opacity="0.5"/>
+  <circle class="ring2" cx="430" cy="136" r="78" stroke="#3b82f6" stroke-width="1.5" fill="none" opacity="0.4"/>
+
+  <!-- Left floating notes -->
+  <g class="f1" filter="url(#glow)">
+    <ellipse cx="264" cy="158" rx="11" ry="8" transform="rotate(-18 264 158)" fill="url(#noteBlue)"/>
+    <path d="M273 155 V112 Q290 116 293 130 Q283 125 273 124" stroke="#60a5fa" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <g class="f2" opacity="0.9">
+    <ellipse cx="209" cy="112" rx="8.5" ry="6.2" transform="rotate(-20 209 112)" fill="#38bdf8"/>
+    <ellipse cx="229" cy="105" rx="8.5" ry="6.2" transform="rotate(-20 229 105)" fill="#818cf8"/>
+    <path d="M216 110 V76 L236 70 V103" stroke="#60a5fa" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M216 76 L236 70" stroke="#93c5fd" stroke-width="5.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Right floating notes -->
+  <g class="f3" filter="url(#glow)">
+    <ellipse cx="578" cy="116" rx="10" ry="7.2" transform="rotate(-18 578 116)" fill="url(#noteBlue)"/>
+    <path d="M586 113 V72 Q603 77 605 90 Q596 85 586 84" stroke="#818cf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <g class="f4" opacity="0.92">
+    <ellipse cx="626" cy="184" rx="11" ry="8" transform="rotate(-18 626 184)" fill="#60a5fa"/>
+    <path d="M635 181 V138 L652 145" stroke="#60a5fa" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+
+  <!-- Central soft aura behind headphones -->
+  <circle cx="430" cy="132" r="56" fill="#7c3aed" opacity="0.32" filter="url(#softGlow)"/>
+
+  <!-- Headphones -->
+  <g class="phones" filter="url(#glow)">
+    <!-- Headband -->
+    <path d="M362 138 C362 76, 498 76, 498 138" stroke="url(#hpGrad)" stroke-width="13" stroke-linecap="round" fill="none"/>
+    <path d="M366 130 C368 82, 492 82, 494 130" stroke="#ede9fe" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <!-- Left earcup -->
+    <rect x="344" y="124" width="28" height="56" rx="14" fill="url(#hpGrad)"/>
+    <rect x="366" y="131" width="9" height="42" rx="4.5" fill="#1e1b4b" stroke="#c4b5fd" stroke-width="1.5"/>
+    <!-- Right earcup -->
+    <rect x="488" y="124" width="28" height="56" rx="14" fill="url(#hpGrad)"/>
+    <rect x="485" y="131" width="9" height="42" rx="4.5" fill="#1e1b4b" stroke="#c4b5fd" stroke-width="1.5"/>
+  </g>
+
+  <!-- Central animated musical note -->
+  <g class="center-note" filter="url(#glow)">
+    <ellipse cx="424" cy="176" rx="17" ry="12.5" transform="rotate(-20 424 176)" fill="url(#noteCenter)"/>
+    <path d="M438 171 V112 Q462 119 464 138 Q451 131 438 130" stroke="url(#noteCenter)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <ellipse cx="419" cy="172" rx="5.5" ry="3.2" transform="rotate(-20 419 172)" fill="#ffffff" opacity="0.55"/>
+  </g>
+
+  <!-- Equalizer bars left & right of title -->
+  <g transform="translate(274, 232)">
+    <rect class="b1" x="0"  y="0" width="5" height="26" rx="2.5" fill="url(#eqGrad)"/>
+    <rect class="b2" x="10" y="0" width="5" height="26" rx="2.5" fill="url(#eqGrad)"/>
+    <rect class="b3" x="20" y="0" width="5" height="26" rx="2.5" fill="url(#eqGrad)"/>
+    <rect class="b4" x="30" y="0" width="5" height="26" rx="2.5" fill="url(#eqGrad)"/>
+    <rect class="b5" x="40" y="0" width="5" height="26" rx="2.5" fill="url(#eqGrad)"/>
+  </g>
+  <g transform="translate(541, 232)">
+    <rect class="b6" x="0"  y="0" width="5" height="26" rx="2.5" fill="url(#eqGrad)"/>
+    <rect class="b7" x="10" y="0" width="5" height="26" rx="2.5" fill="url(#eqGrad)"/>
+    <rect class="b2" x="20" y="0" width="5" height="26" rx="2.5" fill="url(#eqGrad)"/>
+    <rect class="b5" x="30" y="0" width="5" height="26" rx="2.5" fill="url(#eqGrad)"/>
+    <rect class="b4" x="40" y="0" width="5" height="26" rx="2.5" fill="url(#eqGrad)"/>
+  </g>
+
+  <!-- Dynamic-Island style pill status -->
+  <rect x="348" y="20" width="164" height="28" rx="14" fill="#05040a" stroke="#8b5cf6" stroke-opacity="0.45" stroke-width="1"/>
+  <circle class="dot" cx="368" cy="34" r="4" fill="#22c55e"/>
+  <text x="436" y="38.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#e2e8f0" letter-spacing="0.4">TOCANDO AGORA</text>
+
+  <!-- Title & Subtitle -->
+  <text x="430" y="254" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="40" font-weight="800" fill="#ffffff" letter-spacing="-0.5">BitHz</text>
+  <text x="430" y="282" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="500" fill="#94a3b8" letter-spacing="0.5">9 fontes gratuitas · Alta qualidade · Open Source para Android</text>
+</svg>
