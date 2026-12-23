@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="prints/bithz-banner.svg" width="100%" alt="BitHz Banner" />
+<img src="prints/bithz_banner.svg" width="100%" alt="BitHz Banner" />
 
 # BitHz
 
