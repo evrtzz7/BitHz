@@ -211,7 +211,7 @@ fun LibraryScreen(
                     shelves.forEach { shelf ->
                         item(key = "shelf:${shelf.title}") {
                             if (shelf.title == PLAYLISTS) {
-                                val pinnedFirst = shelf.pinnedFirst(pinnedPlaylists)
+                                val pinnedFirst = shelf.withoutAutoLiked().pinnedFirst(pinnedPlaylists)
                                 PlaylistShelf(
                                     shelf = pinnedFirst,
                                     onItemClick = onShelfItemClick,
@@ -494,7 +494,7 @@ fun LibraryGridPage(
     // Pinning wins over the default order, but an explicit sort is a stronger,
     // more deliberate signal than a pin and is left to reorder the whole grid,
     // pinned cards included.
-    val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
+    val sortedShelf = (if (shelf.title == PLAYLISTS) shelf.withoutAutoLiked() else shelf).pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
         LazyVerticalGrid(
@@ -559,4 +559,11 @@ private fun HomeShelf.sortedForLibrary(sort: LibrarySort): HomeShelf = when (sor
 }
 
 /** The library feed whose cards are the account's own — see [PlaylistShelf]. */
+private fun HomeShelf.withoutAutoLiked(): HomeShelf = copy(
+    items = items.filterNot { item ->
+        val id = item.browseId?.uppercase().orEmpty()
+        id == "LM" || id == "VLLM" || id == "FEMUSIC_LIKED_VIDEOS"
+    },
+)
+
 private const val PLAYLISTS = YtMusicRepository.PLAYLISTS_SHELF
