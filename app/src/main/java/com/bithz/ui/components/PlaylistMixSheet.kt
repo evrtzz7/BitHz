@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bithz.R
 import com.bithz.playback.smart.MixStyle
+import com.bithz.playback.smart.MixVolumeCurve
 import com.bithz.playback.smart.PlaylistMixConfig
 import kotlin.math.roundToInt
 
@@ -53,8 +56,9 @@ private val MixTextSecondary = Color(0xFF9B9BB0)
 
 /**
  * Per-playlist Mix customizer modal (Obsidian Violet, zero heavy blur).
- * Lets the user toggle Mix for a local playlist and pick style, overlap duration,
- * bass swap, beat match, and filter sweep.
+ * Mirrors Spotify's Mix controls: Auto vs Custom presets (Fade, Rise, Club Blend,
+ * Filter Sweep, Gapless), bar length (2/4/8/16), fine overlap duration (0-12s),
+ * volume curve, EQ bass swap, BPM sync, Camelot key awareness, and filter sweep.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -70,8 +74,15 @@ fun PlaylistMixSheet(
     var durationSeconds by remember(initialConfig) {
         mutableIntStateOf(initialConfig?.durationSeconds ?: style.defaultDurationSeconds)
     }
+    var barsLength by remember(initialConfig) {
+        mutableIntStateOf(initialConfig?.barsLength ?: style.defaultBars)
+    }
+    var volumeCurve by remember(initialConfig) {
+        mutableStateOf(initialConfig?.volumeCurve ?: MixVolumeCurve.SMOOTH)
+    }
     var bassSwap by remember(initialConfig) { mutableStateOf(initialConfig?.bassSwap ?: true) }
     var beatMatch by remember(initialConfig) { mutableStateOf(initialConfig?.beatMatch ?: true) }
+    var keyMatch by remember(initialConfig) { mutableStateOf(initialConfig?.keyMatch ?: true) }
     var filterSweep by remember(initialConfig) { mutableStateOf(initialConfig?.filterSweep ?: true) }
 
     ModalBottomSheet(
@@ -84,6 +95,7 @@ fun PlaylistMixSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 18.dp),
@@ -117,7 +129,7 @@ fun PlaylistMixSheet(
                 )
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
 
             Text(
                 text = stringResource(R.string.playlist_mix_style_label),
@@ -127,17 +139,18 @@ fun PlaylistMixSheet(
             Spacer(Modifier.height(8.dp))
 
             val styleLabels = listOf(
-                MixStyle.AUTO to R.string.mix_style_auto,
-                MixStyle.SMOOTH to R.string.mix_style_smooth,
-                MixStyle.CLUB_BLEND to R.string.mix_style_club_blend,
-                MixStyle.FILTER_SWEEP to R.string.mix_style_filter_sweep,
-                MixStyle.GAPLESS to R.string.mix_style_gapless,
+                MixStyle.AUTO to stringResource(R.string.mix_style_auto),
+                MixStyle.FADE to "Fade",
+                MixStyle.RISE to "Rise",
+                MixStyle.CLUB_BLEND to stringResource(R.string.mix_style_club_blend),
+                MixStyle.FILTER_SWEEP to stringResource(R.string.mix_style_filter_sweep),
+                MixStyle.GAPLESS to stringResource(R.string.mix_style_gapless),
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                for ((candidate, labelRes) in styleLabels) {
+                for ((candidate, labelText) in styleLabels) {
                     val selected = style == candidate
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -149,10 +162,16 @@ fun PlaylistMixSheet(
                         modifier = Modifier.clickable(enabled = enabled) {
                             style = candidate
                             durationSeconds = candidate.defaultDurationSeconds
+                            barsLength = candidate.defaultBars
+                            volumeCurve = when (candidate) {
+                                MixStyle.RISE -> MixVolumeCurve.RISE
+                                MixStyle.FILTER_SWEEP -> MixVolumeCurve.CUT
+                                else -> MixVolumeCurve.SMOOTH
+                            }
                         },
                     ) {
                         Text(
-                            text = stringResource(labelRes),
+                            text = labelText,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (selected) MixVioletSoft else MixTextSecondary,
@@ -162,7 +181,95 @@ fun PlaylistMixSheet(
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = "Compassos (BPM)",
+                style = MaterialTheme.typography.labelLarge,
+                color = MixTextSecondary,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val barOptions = listOf(2, 4, 8, 16)
+                for (bars in barOptions) {
+                    val selected = barsLength == bars && style != MixStyle.GAPLESS
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) MixViolet.copy(alpha = 0.22f) else MixObsidianElevated,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (selected) MixViolet else Color(0xFF2B2B3A),
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(enabled = enabled && style != MixStyle.GAPLESS) {
+                                barsLength = bars
+                                durationSeconds = when (bars) {
+                                    2 -> 4
+                                    4 -> 6
+                                    8 -> 8
+                                    else -> 12
+                                }
+                            },
+                    ) {
+                        Text(
+                            text = "${bars}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) MixVioletSoft else MixTextSecondary,
+                            modifier = Modifier
+                                .padding(vertical = 8.dp)
+                                .fillMaxWidth(),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = "Curva de volume",
+                style = MaterialTheme.typography.labelLarge,
+                color = MixTextSecondary,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val curveOptions = listOf(
+                    MixVolumeCurve.SMOOTH to "Suave",
+                    MixVolumeCurve.CUT to "Corte",
+                    MixVolumeCurve.RISE to "Subida",
+                )
+                for ((curve, label) in curveOptions) {
+                    val selected = volumeCurve == curve
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) MixViolet.copy(alpha = 0.22f) else MixObsidianElevated,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (selected) MixViolet else Color(0xFF2B2B3A),
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(enabled = enabled && style != MixStyle.GAPLESS) {
+                                volumeCurve = curve
+                            },
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) MixVioletSoft else MixTextSecondary,
+                            modifier = Modifier
+                                .padding(vertical = 8.dp)
+                                .fillMaxWidth(),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -198,7 +305,7 @@ fun PlaylistMixSheet(
                 ),
             )
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
 
             MixToggleRow(
                 label = stringResource(R.string.playlist_mix_bass_swap),
@@ -211,6 +318,12 @@ fun PlaylistMixSheet(
                 checked = beatMatch,
                 enabled = enabled && style != MixStyle.GAPLESS,
                 onCheckedChange = { beatMatch = it },
+            )
+            MixToggleRow(
+                label = "Compatibilidade de tom (Camelot)",
+                checked = keyMatch,
+                enabled = enabled && style != MixStyle.GAPLESS,
+                onCheckedChange = { keyMatch = it },
             )
             MixToggleRow(
                 label = stringResource(R.string.playlist_mix_filter_sweep),
@@ -239,8 +352,11 @@ fun PlaylistMixSheet(
                                 enabled = enabled,
                                 style = style,
                                 durationSeconds = if (style == MixStyle.GAPLESS) 0 else durationSeconds,
+                                barsLength = if (style == MixStyle.GAPLESS) 0 else barsLength,
+                                volumeCurve = volumeCurve,
                                 bassSwap = bassSwap,
                                 beatMatch = beatMatch,
+                                keyMatch = keyMatch,
                                 filterSweep = filterSweep,
                             ),
                         )

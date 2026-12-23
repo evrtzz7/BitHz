@@ -1654,4 +1654,9 @@
     <string name="mix_style_club_blend">Club Blend</string>
     <string name="mix_style_filter_sweep">Filter Sweep</string>
     <string name="mix_style_gapless">Gapless</string>
+    <string name="spotify_playlist_name_hint">Playlist name</string>
+    <string name="spotify_playlist_desc_hint">Description (optional)</string>
+    <string name="spotify_playlist_public_label">Public playlist</string>
+    <string name="spotify_add_to_liked">Add to Spotify Liked Songs</string>
+    <string name="spotify_remove_from_liked">Remove from Spotify Liked Songs</string>
 </resources>

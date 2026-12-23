@@ -2351,6 +2351,11 @@ class PlaybackService : MediaLibraryService() {
 
         val controller = createCrossfadeController()
         crossfade = controller
+        controller.activePlaylistMixOverride = {
+            com.bithz.data.spotify.LocalPlaylistStore.getMixConfig(
+                com.bithz.data.spotify.LocalPlaylistStore.activePlaybackPlaylistId,
+            )
+        }
         QueueShuffle.isCrossfadeTransitioning = { crossfade?.isTransitioning() == true }
         controller.start()
 
@@ -8540,6 +8545,11 @@ class PlaybackService : MediaLibraryService() {
         newActive.addAnalyticsListener(formatListener)
 
         val newCrossfade = createCrossfadeController()
+        newCrossfade.activePlaylistMixOverride = {
+            com.bithz.data.spotify.LocalPlaylistStore.getMixConfig(
+                com.bithz.data.spotify.LocalPlaylistStore.activePlaybackPlaylistId,
+            )
+        }
         crossfade = newCrossfade
         newCrossfade.start()
         switchSessionPlayer(newActive, newCrossfade)

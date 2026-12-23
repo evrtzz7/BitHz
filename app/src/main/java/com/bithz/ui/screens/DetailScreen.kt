@@ -3,6 +3,8 @@ package com.bithz.ui.screens
 import com.bithz.ui.components.trackArtSize
 import android.os.Build
 import com.bithz.R
+import com.bithz.data.spotify.LocalPlaylistStore
+import com.bithz.ui.components.PlaylistMixSheet
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -1121,14 +1123,20 @@ private fun ReleaseHeader(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (page.browseId.startsWith("local:")) {
-                    // Already on this device — a folder, a download, a local
-                    // playlist — so there is no library to add it to, and a
-                    // greyed-out plus would only promise one. Apple Music's
-                    // own pair for that case: Play and Shuffle, side by side.
+                    val isLocalPlaylist = page.browseId.startsWith("local:playlist:")
+                    val localPlaylists by LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
+                    val currentMix = if (isLocalPlaylist) {
+                        localPlaylists.firstOrNull { it.browseId == page.browseId }?.mixConfig
+                    } else null
+                    var showMixSheet by remember(page.browseId) { mutableStateOf(false) }
+
                     ActionPill(
                         icon = BitChordIcons.Play,
                         label = stringResource(R.string.play),
-                        onClick = onPlay,
+                        onClick = {
+                            LocalPlaylistStore.activePlaybackPlaylistId = if (isLocalPlaylist) page.browseId else null
+                            onPlay()
+                        },
                         filled = true,
                         size = RELEASE_SIDE_BUTTON,
                         modifier = Modifier.weight(1f),
@@ -1136,11 +1144,35 @@ private fun ReleaseHeader(
                     ActionPill(
                         icon = BitChordIcons.Shuffle,
                         label = stringResource(R.string.shuffle),
-                        onClick = onShuffle,
+                        onClick = {
+                            LocalPlaylistStore.activePlaybackPlaylistId = if (isLocalPlaylist) page.browseId else null
+                            onShuffle()
+                        },
                         filled = false,
                         size = RELEASE_SIDE_BUTTON,
                         modifier = Modifier.weight(1f),
                     )
+                    if (isLocalPlaylist) {
+                        CircleIconButton(
+                            icon = Icons.Rounded.GraphicEq,
+                            contentDescription = stringResource(R.string.playlist_mix_title),
+                            onClick = { showMixSheet = true },
+                            size = RELEASE_SIDE_BUTTON,
+                            tint = if (currentMix?.enabled == true) Color(0xFFC0A2FF) else null,
+                        )
+                    }
+                    if (showMixSheet) {
+                        PlaylistMixSheet(
+                            playlistTitle = page.title,
+                            initialConfig = currentMix,
+                            onSave = { cfg ->
+                                LocalPlaylistStore.updateMixConfig(page.browseId, cfg)
+                                LocalPlaylistStore.activePlaybackPlaylistId = if (cfg.enabled) page.browseId else LocalPlaylistStore.activePlaybackPlaylistId
+                                showMixSheet = false
+                            },
+                            onDismiss = { showMixSheet = false },
+                        )
+                    }
                     // The song cache's copies, saved to Downloads in one go —
                     // from disk, so it works offline. See [LocalFolder.onDownload].
                     onDownloadAll?.let {
@@ -1800,6 +1832,7 @@ private fun CircleIconButton(
      * Dimmed rather than dropped, so the row keeps its shape.
      */
     enabled: Boolean = true,
+    tint: Color? = null,
 ) {
     val haptics = rememberHaptics()
     Box(
@@ -1821,7 +1854,7 @@ private fun CircleIconButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = tint ?: MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(size * 0.44f),
         )
     }

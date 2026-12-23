@@ -1783,4 +1783,9 @@
     <string name="mix_style_club_blend">Club Blend</string>
     <string name="mix_style_filter_sweep">Filter Sweep</string>
     <string name="mix_style_gapless">Sem pausa (Gapless)</string>
+    <string name="spotify_playlist_name_hint">Nome da playlist</string>
+    <string name="spotify_playlist_desc_hint">Descrição (opcional)</string>
+    <string name="spotify_playlist_public_label">Playlist pública</string>
+    <string name="spotify_add_to_liked">Adicionar às Curtidas do Spotify</string>
+    <string name="spotify_remove_from_liked">Remover das Curtidas do Spotify</string>
 </resources>

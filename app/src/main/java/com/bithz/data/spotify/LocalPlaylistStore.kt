@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.bithz.data.model.Song
 import com.bithz.playback.smart.MixStyle
+import com.bithz.playback.smart.MixVolumeCurve
 import com.bithz.playback.smart.PlaylistMixConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +25,9 @@ object LocalPlaylistStore {
     private const val KEY_PLAYLISTS = "playlists_json"
 
     private lateinit var prefs: SharedPreferences
+
+    @Volatile
+    var activePlaybackPlaylistId: String? = null
 
     private val _playlists = MutableStateFlow<List<LocalPlaylist>>(emptyList())
     val playlists = _playlists.asStateFlow()
@@ -62,12 +66,16 @@ object LocalPlaylistStore {
                 }
                 val mixObj = obj.optJSONObject("mixConfig")
                 val mixConfig = mixObj?.let { m ->
+                    val parsedStyle = MixStyle.fromStorageKey(m.optString("style", "auto"))
                     PlaylistMixConfig(
                         enabled = m.optBoolean("enabled", false),
-                        style = MixStyle.fromStorageKey(m.optString("style", "auto")),
-                        durationSeconds = m.optInt("durationSeconds", 8).coerceIn(0, 12),
+                        style = parsedStyle,
+                        durationSeconds = m.optInt("durationSeconds", parsedStyle.defaultDurationSeconds).coerceIn(0, 12),
+                        barsLength = m.optInt("barsLength", parsedStyle.defaultBars).coerceIn(0, 16),
+                        volumeCurve = MixVolumeCurve.fromStorageKey(m.optString("volumeCurve", "smooth")),
                         bassSwap = m.optBoolean("bassSwap", true),
                         beatMatch = m.optBoolean("beatMatch", true),
+                        keyMatch = m.optBoolean("keyMatch", true),
                         filterSweep = m.optBoolean("filterSweep", true),
                     )
                 }
@@ -181,8 +189,11 @@ object LocalPlaylistStore {
                     mObj.put("enabled", m.enabled)
                     mObj.put("style", m.style.storageKey)
                     mObj.put("durationSeconds", m.durationSeconds.coerceIn(0, 12))
+                    mObj.put("barsLength", m.barsLength.coerceIn(0, 16))
+                    mObj.put("volumeCurve", m.volumeCurve.storageKey)
                     mObj.put("bassSwap", m.bassSwap)
                     mObj.put("beatMatch", m.beatMatch)
+                    mObj.put("keyMatch", m.keyMatch)
                     mObj.put("filterSweep", m.filterSweep)
                     pObj.put("mixConfig", mObj)
                 }
