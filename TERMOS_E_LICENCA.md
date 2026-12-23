@@ -3,7 +3,7 @@
 Projeto: BitHz (reprodutor de música open source para Android)
 Identificador do pacote: `com.bithz`
 Arquitetura principal: `arm64-v8a`
-Mantenedor: `evrtzz7` (`evertonalbuquerque2023@gmail.com`)
+Mantenedor: `evrtzz7` 
 Repositório oficial: https://github.com/evrtzz7/BitHz
 Ano de referência: 2026
 
