@@ -10084,6 +10084,12 @@ class PlaybackService : MediaLibraryService() {
                 castPrevious()
                 return
             }
+            if (currentPosition <= maxSeekToPreviousPosition &&
+                hasPreviousMediaItem() &&
+                crossfade.requestManualSkipCrossfade(onFallback = { super.seekToPrevious() }, previous = true)
+            ) {
+                return
+            }
             super.seekToPrevious()
         }
 
@@ -10237,11 +10243,15 @@ class PlaybackService : MediaLibraryService() {
         override fun seekToPreviousMediaItem() {
             if (refused()) return
             onUserIntent()
-            crossfade.onSkipRequested()
             if (cast.active) {
+                crossfade.onSkipRequested()
                 castPrevious()
                 return
             }
+            if (crossfade.requestManualSkipCrossfade(onFallback = { wrappedPlayer.seekToPreviousMediaItem() }, previous = true)) {
+                return
+            }
+            crossfade.onSkipRequested()
             wrappedPlayer.seekToPrevious()
         }
 

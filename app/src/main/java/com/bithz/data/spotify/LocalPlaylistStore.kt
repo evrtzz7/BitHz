@@ -3,6 +3,8 @@ package com.bithz.data.spotify
 import android.content.Context
 import android.content.SharedPreferences
 import com.bithz.data.model.Song
+import com.bithz.playback.smart.MixStyle
+import com.bithz.playback.smart.PlaylistMixConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
@@ -12,6 +14,7 @@ data class LocalPlaylist(
     val id: String,
     val title: String,
     val songs: List<Song>,
+    val mixConfig: PlaylistMixConfig? = null,
 ) {
     val browseId: String get() = "local:playlist:$id"
 }
@@ -57,7 +60,18 @@ object LocalPlaylistStore {
                     )
                     songs.add(song)
                 }
-                list.add(LocalPlaylist(id, title, songs))
+                val mixObj = obj.optJSONObject("mixConfig")
+                val mixConfig = mixObj?.let { m ->
+                    PlaylistMixConfig(
+                        enabled = m.optBoolean("enabled", false),
+                        style = MixStyle.fromStorageKey(m.optString("style", "auto")),
+                        durationSeconds = m.optInt("durationSeconds", 8).coerceIn(0, 12),
+                        bassSwap = m.optBoolean("bassSwap", true),
+                        beatMatch = m.optBoolean("beatMatch", true),
+                        filterSweep = m.optBoolean("filterSweep", true),
+                    )
+                }
+                list.add(LocalPlaylist(id, title, songs, mixConfig))
             }
             _playlists.value = list
         }
@@ -118,6 +132,22 @@ object LocalPlaylistStore {
         persist(updated)
     }
 
+    fun updateMixConfig(id: String, config: PlaylistMixConfig?) {
+        val cleanId = id.removePrefix("local:playlist:").removePrefix("VL")
+        val updated = _playlists.value.map {
+            if (it.id == cleanId || it.id == id || it.browseId == id) {
+                it.copy(mixConfig = config)
+            } else it
+        }
+        _playlists.value = updated
+        persist(updated)
+    }
+
+    fun getMixConfig(id: String?): PlaylistMixConfig? {
+        if (id.isNullOrBlank()) return null
+        return getPlaylist(id)?.mixConfig?.takeIf { it.enabled }
+    }
+
     fun getPlaylist(id: String): LocalPlaylist? {
         val cleanId = id.removePrefix("local:playlist:").removePrefix("VL")
         return _playlists.value.firstOrNull { it.id == cleanId || it.id == id || it.browseId == id }
@@ -146,6 +176,16 @@ object LocalPlaylistStore {
                     songsArray.put(sObj)
                 }
                 pObj.put("songs", songsArray)
+                playlist.mixConfig?.let { m ->
+                    val mObj = JSONObject()
+                    mObj.put("enabled", m.enabled)
+                    mObj.put("style", m.style.storageKey)
+                    mObj.put("durationSeconds", m.durationSeconds.coerceIn(0, 12))
+                    mObj.put("bassSwap", m.bassSwap)
+                    mObj.put("beatMatch", m.beatMatch)
+                    mObj.put("filterSweep", m.filterSweep)
+                    pObj.put("mixConfig", mObj)
+                }
                 jsonArray.put(pObj)
             }
             prefs.edit().putString(KEY_PLAYLISTS, jsonArray.toString()).apply()

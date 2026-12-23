@@ -56,6 +56,12 @@ object SpotifyLibrary {
     @Volatile
     var auth: Auth? = null
 
+    /** Optional callback invoked when Spotify returns 401/403 so callers can invalidate cached tokens and retry once. */
+    @Volatile
+    var onAuthExpired: (() -> Unit)? = null
+
+    private const val WEB_API = "https://api.spotify.com/v1"
+
     private const val GQL = "https://api-partner.spotify.com/pathfinder/v2/query"
     private const val LIBRARY = "973e511ca44261fda7eebac8b653155e7caee3675abb4fb110cc1b8c78b091c3"
     private const val PLAYLIST = "346811f856fb0b7e4f6c59f8ebea78dd081c6e2fb01b77c954b26259d5fc6763"
@@ -224,6 +230,179 @@ object SpotifyLibrary {
         val error = root.arr("errors")?.firstOrNull()?.jsonObject?.str("message")
         if (!error.isNullOrBlank()) throw IllegalStateException(error)
         return root
+    }
+    // ---- Spotify Web API 2026 Playlist & Liked Songs write routes ----------
+
+    /** Creates a playlist for the signed-in Spotify account via POST /v1/me/playlists. */
+    suspend fun createPlaylist(
+        name: String,
+        description: String = "",
+        public: Boolean = false,
+        collaborative: Boolean = false,
+    ): SpotifyPlaylist = withContext(Dispatchers.IO) {
+        val trimmed = name.trim()
+        require(trimmed.isNotEmpty()) { "O nome da playlist não pode ficar vazio." }
+        val payload = buildJsonObject {
+            put("name", trimmed)
+            put("description", description.trim())
+            put("public", public)
+            put("collaborative", collaborative)
+        }.toString()
+        val responseText = restRequest(
+            method = "POST",
+            url = "$WEB_API/me/playlists",
+            bodyBytes = payload.toByteArray(Charsets.UTF_8),
+            contentType = "application/json; charset=utf-8",
+        )
+        clearCache()
+        val obj = json.parseToJsonElement(responseText).jsonObject
+        SpotifyPlaylist(
+            id = obj.str("id").orEmpty(),
+            name = obj.str("name") ?: trimmed,
+            owner = obj.obj("owner")?.str("display_name"),
+            imageUrl = largestSource(obj.obj("images")),
+        )
+    }
+
+    /** Updates playlist name, description, privacy or collaborative flag via PUT /v1/playlists/{id}. */
+    suspend fun updatePlaylist(
+        playlistId: String,
+        name: String? = null,
+        description: String? = null,
+        public: Boolean? = null,
+        collaborative: Boolean? = null,
+    ) = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject {
+            name?.trim()?.takeIf { it.isNotEmpty() }?.let { put("name", it) }
+            description?.let { put("description", it.trim()) }
+            public?.let { put("public", it) }
+            collaborative?.let { put("collaborative", it) }
+        }.toString()
+        restRequest(
+            method = "PUT",
+            url = "$WEB_API/playlists/$playlistId",
+            bodyBytes = payload.toByteArray(Charsets.UTF_8),
+            contentType = "application/json; charset=utf-8",
+        )
+        clearCache()
+    }
+
+    /** Uploads a raw Base64 JPEG (<= 256 KB, no JSON wrapper) via PUT /v1/playlists/{id}/images. */
+    suspend fun uploadPlaylistCover(playlistId: String, jpegBase64: String) = withContext(Dispatchers.IO) {
+        val clean = jpegBase64.trim()
+        require(clean.isNotEmpty()) { "Imagem vazia." }
+        restRequest(
+            method = "PUT",
+            url = "$WEB_API/playlists/$playlistId/images",
+            bodyBytes = clean.toByteArray(Charsets.US_ASCII),
+            contentType = "image/jpeg",
+        )
+        clearCache()
+    }
+
+    /** Adds up to 100 tracks per chunk via POST /v1/playlists/{id}/items. */
+    suspend fun addTracks(playlistId: String, trackIds: List<String>, position: Int? = null) = withContext(Dispatchers.IO) {
+        val uris = trackIds.map(::toTrackUri).distinct()
+        for (chunk in uris.chunked(100)) {
+            val payload = buildJsonObject {
+                putJsonArray("uris") { chunk.forEach { add(it) } }
+                position?.let { put("position", it) }
+            }.toString()
+            restRequest(
+                method = "POST",
+                url = "$WEB_API/playlists/$playlistId/items",
+                bodyBytes = payload.toByteArray(Charsets.UTF_8),
+                contentType = "application/json; charset=utf-8",
+            )
+        }
+    }
+
+    /** Removes tracks (max 100 per chunk) via DELETE /v1/playlists/{id}/items. */
+    suspend fun removeTracks(playlistId: String, trackIds: List<String>, snapshotId: String? = null) = withContext(Dispatchers.IO) {
+        val uris = trackIds.map(::toTrackUri)
+        for (chunk in uris.chunked(100)) {
+            val payload = buildJsonObject {
+                putJsonArray("items") {
+                    chunk.forEach { uri -> putJsonObject { put("uri", uri) } }
+                }
+                snapshotId?.takeIf { it.isNotBlank() }?.let { put("snapshot_id", it) }
+            }.toString()
+            restRequest(
+                method = "DELETE",
+                url = "$WEB_API/playlists/$playlistId/items",
+                bodyBytes = payload.toByteArray(Charsets.UTF_8),
+                contentType = "application/json; charset=utf-8",
+            )
+        }
+    }
+
+    /** Reorders tracks in a playlist via PUT /v1/playlists/{id}/items. */
+    suspend fun reorderTracks(
+        playlistId: String,
+        rangeStart: Int,
+        insertBefore: Int,
+        rangeLength: Int = 1,
+        snapshotId: String? = null,
+    ) = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject {
+            put("range_start", rangeStart)
+            put("insert_before", insertBefore)
+            put("range_length", rangeLength)
+            snapshotId?.takeIf { it.isNotBlank() }?.let { put("snapshot_id", it) }
+        }.toString()
+        restRequest(
+            method = "PUT",
+            url = "$WEB_API/playlists/$playlistId/items",
+            bodyBytes = payload.toByteArray(Charsets.UTF_8),
+            contentType = "application/json; charset=utf-8",
+        )
+    }
+
+    /** Adds or removes a track from Liked Songs via PUT/DELETE /v1/me/library?uris=... */
+    suspend fun setTrackLiked(trackId: String, liked: Boolean) = withContext(Dispatchers.IO) {
+        val uri = toTrackUri(trackId)
+        val encoded = java.net.URLEncoder.encode(uri, "UTF-8")
+        restRequest(
+            method = if (liked) "PUT" else "DELETE",
+            url = "$WEB_API/me/library?uris=$encoded",
+            bodyBytes = if (liked) ByteArray(0) else null,
+            contentType = if (liked) "application/json" else null,
+        )
+    }
+
+    private fun toTrackUri(trackIdOrUri: String): String {
+        val trimmed = trackIdOrUri.trim()
+        return if (trimmed.startsWith("spotify:track:")) trimmed else "spotify:track:$trimmed"
+    }
+
+    private suspend fun restRequest(
+        method: String,
+        url: String,
+        bodyBytes: ByteArray?,
+        contentType: String?,
+        retried: Boolean = false,
+    ): String {
+        val headers = authHeaders()
+        val requestBody = bodyBytes?.toRequestBody(contentType?.toMediaType())
+        val request = Request.Builder()
+            .url(url)
+            .method(method, requestBody)
+            .apply { headers.forEach { (name, value) -> header(name, value) } }
+            .build()
+        Http.client.newCall(request).execute().use { response ->
+            val payload = response.body?.string().orEmpty()
+            if ((response.code == 401 || response.code == 403) && !retried) {
+                onAuthExpired?.invoke()
+                return restRequest(method, url, bodyBytes, contentType, retried = true)
+            }
+            if (!response.isSuccessful) {
+                val hint = if (response.code == 401 || response.code == 403) {
+                    " (permissão negada pelo Spotify para a sessão sp_dc — reconecte sua conta)"
+                } else ""
+                throw IllegalStateException("Spotify $method failed (${response.code})$hint")
+            }
+            return payload
+        }
     }
 }
 
