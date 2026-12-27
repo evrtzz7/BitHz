@@ -41,7 +41,7 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["bithzVersionCode"] = (project.findProperty("versionCodeOverride") as? String)?.trim()?.toIntOrNull() ?: 17
+extra["bithzVersionCode"] = (project.findProperty("versionCodeOverride") as? String)?.trim()?.toIntOrNull() ?: 18
 extra["bithzVersionName"] = "0.0.2"
 
 /*

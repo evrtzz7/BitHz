@@ -222,9 +222,7 @@ fun ReplayYearStories(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .background(Color.Black),
         contentAlignment = Alignment.Center,
     ) {
         StoryFrame {
@@ -298,6 +296,7 @@ fun ReplayYearStories(
                     Box(
                         Modifier
                             .align(Alignment.BottomEnd)
+                            .navigationBarsPadding()
                             .padding(end = 20.dp, bottom = 18.dp)
                             .size(44.dp)
                             .clip(CircleShape)
@@ -403,7 +402,12 @@ private fun YearChrome(
     still: Boolean = false,
 ) {
     val controls = if (still) Modifier.alpha(0f) else Modifier
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .then(if (still) Modifier else Modifier.statusBarsPadding())
+            .padding(horizontal = 20.dp),
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(top = 10.dp).then(controls),
             horizontalArrangement = Arrangement.End,
