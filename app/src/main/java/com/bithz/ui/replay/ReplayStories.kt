@@ -916,7 +916,7 @@ internal fun MeshPalette.rotated(degrees: Float): MeshPalette {
  * segments and the two words, measured rather than guessed at because the
  * chrome is drawn over the pager and cannot push anything down.
  */
-internal val CHROME_HEIGHT = 96.dp
+internal val CHROME_HEIGHT = 128.dp
 
 /** How far down a chart a card goes. */
 private const val STORY_ROWS = 5

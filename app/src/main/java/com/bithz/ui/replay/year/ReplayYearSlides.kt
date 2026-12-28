@@ -95,7 +95,7 @@ fun YearSlideContent(slide: YearSlide, year: ReplayYear, palette: MeshPalette) {
         Modifier
             .fillMaxSize()
             .padding(horizontal = 22.dp)
-            .padding(top = CHROME_HEIGHT + 6.dp, bottom = 72.dp),
+            .padding(top = CHROME_HEIGHT + 16.dp, bottom = 72.dp),
     ) {
         when (slide) {
             YearSlide.OPENER -> Opener(year, accent, confetti)
