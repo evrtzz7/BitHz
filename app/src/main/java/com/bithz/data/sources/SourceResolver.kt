@@ -422,7 +422,7 @@ object SourceResolver {
         request: StreamRequest,
     ): Song? {
         for (query in queries) {
-            val candidates = attempt(source, timeoutMs = if (waitForAll) 0L else FAST_SOURCE_TIMEOUT_MS) {
+            val candidates = attempt(source) {
                 source.search(
                     query,
                     limit = MATCH_CANDIDATES,
@@ -1318,7 +1318,7 @@ object SourceResolver {
     ): SourceStream? {
         var matchOn = target
         for (query in TrackMatcher.queries(target)) {
-            val candidates = attempt(source) {
+            val candidates = attempt(source, timeoutMs = if (waitForAll) 0L else FAST_SOURCE_TIMEOUT_MS) {
                 source.search(
                     query,
                     limit = MATCH_CANDIDATES,

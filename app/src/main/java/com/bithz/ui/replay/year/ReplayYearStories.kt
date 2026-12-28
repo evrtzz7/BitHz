@@ -76,6 +76,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bithz.R
+import com.bithz.ui.replay.CHROME_HEIGHT
 import com.bithz.data.model.Song
 import com.bithz.data.settings.AppSettings
 import com.bithz.ui.player.MeshGradientBackground
