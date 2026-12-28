@@ -39,6 +39,7 @@ import com.bithz.data.listentogether.ListenTogether
 import com.bithz.data.scrobbling.LastFM
 import com.bithz.data.scrobbling.ScrobbleRetry
 import com.bithz.data.settings.AppSettings
+import com.bithz.data.settings.PlaylistMixSettings
 import com.bithz.data.settings.SearchHistory
 import com.bithz.data.sources.SourceRegistry
 import com.bithz.data.stats.ArtistFacts
@@ -157,6 +158,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        PlaylistMixSettings.init(this)
         // The durable scrobble queue: it has to be open before the first listen
         // can be accepted, and delivery starts from the flush below.
         ScrobbleRetry.install(this)

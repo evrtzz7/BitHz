@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.bithz.data.listentogether.ListenTogether
 import com.bithz.data.settings.AppSettings
+import com.bithz.data.settings.PlaylistMixSettings
 import com.bithz.data.settings.MixBlend
 import com.bithz.data.settings.MixDeck
 import com.bithz.data.settings.MixTransitionView
@@ -3273,7 +3274,7 @@ class CrossfadeController(
 
     // ---- Numbers ------------------------------------------------------------
 
-    private fun configuredFadeMs(): Long = AppSettings.crossfadeSeconds.value * 1000L
+    private fun configuredFadeMs(): Long = PlaylistMixSettings.effectiveCrossfadeSeconds(AppSettings.crossfadeSeconds.value) * 1000L
 
     /**
      * The configured length, kept off tracks too short to spend it on. A fade

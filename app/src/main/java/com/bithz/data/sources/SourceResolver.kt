@@ -14,6 +14,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Turns a queued track into an openable stream, using whichever source can
@@ -42,6 +43,53 @@ import kotlinx.coroutines.withTimeoutOrNull
 object SourceResolver {
 
     private const val TAG = "BitChord"
+
+    /** Cooldown curto para fontes lentas/fora do ar entre as 9 fontes gratuitas. */
+    private const val FAILURE_COOLDOWN_MS = 45_000L
+    private const val FAILURES_BEFORE_COOLDOWN = 2
+    private const val FAST_SOURCE_TIMEOUT_MS = 8_000L
+
+    @Volatile
+    private var lastWorkingSourceId: String? = null
+    private val consecutiveFailures = ConcurrentHashMap<String, Int>()
+    private val cooldownUntilMs = ConcurrentHashMap<String, Long>()
+
+    private fun isInCooldown(configId: String): Boolean {
+        val until = cooldownUntilMs[configId] ?: return false
+        if (System.currentTimeMillis() >= until) {
+            cooldownUntilMs.remove(configId)
+            consecutiveFailures.remove(configId)
+            return false
+        }
+        return true
+    }
+
+    private fun recordSourceSuccess(configId: String) {
+        lastWorkingSourceId = configId
+        consecutiveFailures.remove(configId)
+        cooldownUntilMs.remove(configId)
+    }
+
+    private fun recordSourceFailure(configId: String) {
+        val count = (consecutiveFailures[configId] ?: 0) + 1
+        consecutiveFailures[configId] = count
+        if (count >= FAILURES_BEFORE_COOLDOWN) {
+            cooldownUntilMs[configId] = System.currentTimeMillis() + FAILURE_COOLDOWN_MS
+        }
+    }
+
+    /** Ordena fontes colocando a última que funcionou na frente e as em cooldown no final. */
+    private fun prioritizeSources(sources: List<MusicSource>): List<MusicSource> {
+        if (sources.size <= 1) return sources
+        val last = lastWorkingSourceId
+        return sources.sortedBy { source ->
+            when {
+                isInCooldown(source.configId) -> 2
+                last != null && source.configId == last -> 0
+                else -> 1
+            }
+        }
+    }
 
     /**
      * What to ask a source for, right now, from the connection's ceiling alone
@@ -374,7 +422,7 @@ object SourceResolver {
         request: StreamRequest,
     ): Song? {
         for (query in queries) {
-            val candidates = attempt(source) {
+            val candidates = attempt(source, timeoutMs = if (waitForAll) 0L else FAST_SOURCE_TIMEOUT_MS) {
                 source.search(
                     query,
                     limit = MATCH_CANDIDATES,
@@ -953,7 +1001,7 @@ object SourceResolver {
         timeoutMs: Long = 12_000L,
     ): Song? = coroutineScope {
         if (target.title.isBlank()) return@coroutineScope null
-        val sources = SourceRegistry.active().filter { it.kind != SourceKind.YOUTUBE }
+        val sources = prioritizeSources(SourceRegistry.active().filter { it.kind != SourceKind.YOUTUBE })
         if (sources.isEmpty()) return@coroutineScope null
         val queries = TrackMatcher.queries(target).take(2)
         if (queries.isEmpty()) return@coroutineScope null
@@ -1166,7 +1214,8 @@ object SourceResolver {
     ): Pair<MusicSource, SourceStream>? = coroutineScope {
         val until = timeoutMs?.let { System.nanoTime() + it * 1_000_000 }
         val rank = sources.withIndex().associate { (index, source) -> source to index }
-        val running: MutableList<Deferred<Pair<MusicSource, SourceStream?>>> = sources
+        val orderedSources = if (waitForAll) sources else prioritizeSources(sources)
+        val running: MutableList<Deferred<Pair<MusicSource, SourceStream?>>> = orderedSources
             .map { source ->
                 async {
                     source to matchAndStream(
@@ -1618,11 +1667,26 @@ object SourceResolver {
     private fun remainingMs(until: Long): Long =
         ((until - System.nanoTime()) / 1_000_000).coerceAtLeast(0)
 
-    private suspend fun <T> attempt(source: MusicSource, block: suspend () -> T): T? = try {
-        block()
+    private suspend fun <T> attempt(
+        source: MusicSource,
+        timeoutMs: Long = FAST_SOURCE_TIMEOUT_MS,
+        block: suspend () -> T,
+    ): T? = try {
+        val result = if (timeoutMs > 0L) {
+            withTimeoutOrNull(timeoutMs) { block() }
+        } else {
+            block()
+        }
+        if (result != null) {
+            recordSourceSuccess(source.configId)
+        } else {
+            recordSourceFailure(source.configId)
+        }
+        result
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
+        recordSourceFailure(source.configId)
         TrackLog.w(TAG, "${source.displayName} failed: ${e.javaClass.simpleName}: ${e.message}")
         null
     }

@@ -287,6 +287,42 @@ object AudioCache {
             .onFailure { legacy.deleteRecursively() }
     }
 
+    /** Total real em bytes ocupado pelo cache de áudio no disco. */
+    suspend fun usageBytes(): Long = withContext(Dispatchers.IO) {
+        if (!::cache.isInitialized) return@withContext 0L
+        runCatching { cache.cacheSpace.coerceAtLeast(0L) }.getOrDefault(0L)
+    }
+
+    /** Aplica imediatamente o limite configurado, removendo as faixas mais antigas. */
+    fun trimToLimitNow(onComplete: () -> Unit = {}) {
+        if (!::cache.isInitialized) {
+            onComplete()
+            return
+        }
+        scope.launch {
+            evictor.maxBytes = AppSettings.audioCacheLimitBytes.value
+            runCatching { evictor.applyNow(cache) }
+            _contentsChanged.value++
+            withContext(Dispatchers.Main) { onComplete() }
+        }
+    }
+
+    /** Reduz o cache para [targetBytes] removendo automaticamente as entradas mais antigas. */
+    fun trimToBytes(targetBytes: Long, onComplete: () -> Unit = {}) {
+        if (!::cache.isInitialized) {
+            onComplete()
+            return
+        }
+        scope.launch {
+            val savedMax = evictor.maxBytes
+            evictor.maxBytes = targetBytes.coerceAtLeast(0L)
+            runCatching { evictor.applyNow(cache) }
+            evictor.maxBytes = savedMax
+            _contentsChanged.value++
+            withContext(Dispatchers.Main) { onComplete() }
+        }
+    }
+
     /** Drops everything on disk. The listener asked; no grace period. */
     fun clear(onComplete: () -> Unit = {}) {
         cancel()

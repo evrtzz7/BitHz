@@ -42,7 +42,7 @@ buildscript {
  * release tag's alone.
  */
 extra["bithzVersionCode"] = (project.findProperty("versionCodeOverride") as? String)?.trim()?.toIntOrNull() ?: 18
-extra["bithzVersionName"] = "0.0.2"
+extra["bithzVersionName"] = "0.0.3"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",

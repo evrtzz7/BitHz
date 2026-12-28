@@ -221,7 +221,9 @@ fun ReplayStories(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(Color.Black)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
         StoryFrame {
@@ -261,17 +263,11 @@ fun ReplayStories(
 @Composable
 internal fun StoryFrame(content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val isPortraitPhone = maxWidth < 600.dp && maxWidth < maxHeight
         val fitsByWidth = maxWidth / maxHeight < STORY_ASPECT
         Box(
-            Modifier.then(
-                if (isPortraitPhone) {
-                    Modifier.fillMaxSize()
-                } else {
-                    (if (fitsByWidth) Modifier.fillMaxWidth() else Modifier.fillMaxHeight())
-                        .aspectRatio(STORY_ASPECT)
-                },
-            ),
+            Modifier
+                .then(if (fitsByWidth) Modifier.fillMaxWidth() else Modifier.fillMaxHeight())
+                .aspectRatio(STORY_ASPECT),
         ) {
             content()
         }
@@ -374,7 +370,7 @@ private fun StoryChrome(
     progress: Float,
     onClose: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
             Icon(
                 imageVector = Icons.Rounded.Close,

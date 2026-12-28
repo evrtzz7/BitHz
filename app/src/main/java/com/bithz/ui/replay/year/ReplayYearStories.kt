@@ -68,6 +68,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -222,7 +225,9 @@ fun ReplayYearStories(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(Color.Black)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
         StoryFrame {
@@ -256,6 +261,8 @@ fun ReplayYearStories(
                         )
                     },
             ) {
+                val density = LocalDensity.current
+                var measuredChromeHeight by remember { mutableStateOf(CHROME_HEIGHT) }
                 YearBackdrop(slide, palette)
 
                 if (!ready) {
@@ -274,7 +281,7 @@ fun ReplayYearStories(
                             else SlideClock({ Float.MAX_VALUE / 4f }, reduceMotion)
                         }
                         androidx.compose.runtime.CompositionLocalProvider(LocalSlideClock provides clock) {
-                            YearSlideContent(slides[shown], year, palette)
+                            YearSlideContent(slides[shown], year, palette, chromeHeight = measuredChromeHeight)
                         }
                     }
                 }
@@ -290,13 +297,13 @@ fun ReplayYearStories(
                         writeMuted(context, muted)
                     },
                     onClose = onClose,
+                    onHeightChanged = { measuredChromeHeight = it },
                 )
 
                 if (ready) {
                     Box(
                         Modifier
                             .align(Alignment.BottomEnd)
-                            .navigationBarsPadding()
                             .padding(end = 20.dp, bottom = 18.dp)
                             .size(44.dp)
                             .clip(CircleShape)
@@ -400,13 +407,24 @@ private fun YearChrome(
      * is laid out exactly as it was seen.
      */
     still: Boolean = false,
+    onHeightChanged: ((Dp) -> Unit)? = null,
 ) {
     val controls = if (still) Modifier.alpha(0f) else Modifier
+    val density = LocalDensity.current
     Column(
         Modifier
             .fillMaxWidth()
-            .then(if (still) Modifier else Modifier.statusBarsPadding())
-            .padding(horizontal = 20.dp),
+            .then(
+                if (onHeightChanged != null) {
+                    Modifier.onSizeChanged { size ->
+                        val h = with(density) { size.height.toDp() }
+                        if (h > 0.dp) onHeightChanged(h)
+                    }
+                } else {
+                    Modifier
+                }
+            )
+            .padding(horizontal = 20.dp)
     ) {
         Row(
             Modifier.fillMaxWidth().padding(top = 10.dp).then(controls),
@@ -497,10 +515,11 @@ private fun paletteFor(year: ReplayYear, slide: YearSlide): com.bithz.ui.player.
 internal fun YearCardStill(year: ReplayYear, slide: YearSlide, modifier: Modifier = Modifier) {
     val palette = paletteFor(year, slide)
     val clock = remember { SlideClock({ PAGE_MS }, reduceMotion = false) }
+    var measuredChromeHeight by remember { mutableStateOf(CHROME_HEIGHT) }
     Box(modifier.background(Color(0xFF17171A))) {
         YearBackdrop(slide, palette)
         androidx.compose.runtime.CompositionLocalProvider(LocalSlideClock provides clock) {
-            YearSlideContent(slide, year, palette)
+            YearSlideContent(slide, year, palette, chromeHeight = measuredChromeHeight)
         }
         YearChrome(
             year = year.year,
@@ -511,6 +530,7 @@ internal fun YearCardStill(year: ReplayYear, slide: YearSlide, modifier: Modifie
             onMute = {},
             onClose = {},
             still = true,
+            onHeightChanged = { measuredChromeHeight = it },
         )
     }
 }

@@ -20,6 +20,7 @@ import kotlinx.serialization.json.putJsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.Base64
 
 /** A Spotify playlist's page id in the detail stack: this plus the playlist id (or [SpotifyLibrary.LIKED_ID]). */
 const val SPOTIFY_PAGE_PREFIX = "spotify:playlist:"
@@ -224,6 +225,260 @@ object SpotifyLibrary {
         val error = root.arr("errors")?.firstOrNull()?.jsonObject?.str("message")
         if (!error.isNullOrBlank()) throw IllegalStateException(error)
         return root
+    }
+
+    // -------------------------------------------------------------------------
+    // Edição completa via sessão sp_dc (sem exigir Client ID próprio).
+    // Se o Spotify alterar ou restringir algum endpoint interno da Web API,
+    // lançamos erro claro em PT-BR sem travar o app.
+    // -------------------------------------------------------------------------
+
+    private const val WEB_API = "https://api.spotify.com/v1"
+    private val jpegMediaType = "image/jpeg".toMediaType()
+
+    /** ID da conta autenticada atual (necessário para criar playlists). */
+    suspend fun currentUserId(): String = withContext(Dispatchers.IO) {
+        val headers = authHeaders()
+        val root = webApi("GET", "$WEB_API/me", headers, null, "buscar perfil")
+        root.str("id")?.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Não foi possível identificar sua conta do Spotify.")
+    }
+
+    /** Cria uma nova playlist na conta conectada. */
+    suspend fun createPlaylist(
+        name: String,
+        description: String = "",
+        isPublic: Boolean = false,
+    ): SpotifyPlaylist = withContext(Dispatchers.IO) {
+        val cleanName = name.trim()
+        require(cleanName.isNotEmpty()) { "Informe um nome para a playlist." }
+        val userId = currentUserId()
+        val headers = authHeaders()
+        val payload = buildJsonObject {
+            put("name", cleanName)
+            put("description", description.trim())
+            put("public", isPublic)
+        }
+        val root = webApi(
+            method = "POST",
+            url = "$WEB_API/users/$userId/playlists",
+            headers = headers,
+            bodyJson = payload.toString(),
+            actionLabel = "criar playlist",
+        )
+        val created = SpotifyPlaylist(
+            id = root.str("id") ?: throw IllegalStateException("Spotify não retornou o ID da playlist criada."),
+            name = root.str("name") ?: cleanName,
+            owner = root.obj("owner")?.str("display_name"),
+            imageUrl = root.arr("images")?.firstOrNull()?.jsonObject?.str("url"),
+        )
+        clearCache()
+        created
+    }
+
+    /** Edita nome, descrição e privacidade de uma playlist existente. */
+    suspend fun updatePlaylistDetails(
+        playlistId: String,
+        name: String? = null,
+        description: String? = null,
+        isPublic: Boolean? = null,
+    ): Unit = withContext(Dispatchers.IO) {
+        val headers = authHeaders()
+        val payload = buildJsonObject {
+            name?.trim()?.takeIf { it.isNotEmpty() }?.let { put("name", it) }
+            description?.trim()?.let { put("description", it) }
+            isPublic?.let { put("public", it) }
+        }
+        if (payload.isEmpty()) return@withContext
+        webApi(
+            method = "PUT",
+            url = "$WEB_API/playlists/$playlistId",
+            headers = headers,
+            bodyJson = payload.toString(),
+            actionLabel = "editar detalhes da playlist",
+        )
+        clearCache()
+    }
+
+    /** Envia/substitui a foto de capa da playlist (JPEG <= 256 KB exigido pelo Spotify). */
+    suspend fun uploadPlaylistCover(
+        playlistId: String,
+        jpegBytes: ByteArray,
+    ): Unit = withContext(Dispatchers.IO) {
+        require(jpegBytes.isNotEmpty()) { "Imagem de capa inválida." }
+        require(jpegBytes.size <= 256 * 1024) { "A imagem de capa precisa ter no máximo 256 KB." }
+        val headers = authHeaders()
+        val base64 = Base64.getEncoder().encodeToString(jpegBytes)
+        val request = Request.Builder()
+            .url("$WEB_API/playlists/$playlistId/images")
+            .put(base64.toRequestBody(jpegMediaType))
+            .apply { headers.forEach { (k, v) -> header(k, v) } }
+            .build()
+        Http.client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IllegalStateException(
+                    "Spotify recusou o envio da capa (${response.code}). O endpoint interno pode ter mudado ou a imagem excede o limite."
+                )
+            }
+        }
+        clearCache()
+    }
+
+    /** Adiciona uma ou mais faixas a uma playlist. */
+    suspend fun addTracksToPlaylist(
+        playlistId: String,
+        trackIds: List<String>,
+        position: Int? = null,
+    ): Unit = withContext(Dispatchers.IO) {
+        val uris = trackIds.map { it.trim() }.filter { it.isNotEmpty() }
+            .map { if (it.startsWith("spotify:track:")) it else "spotify:track:$it" }
+        if (uris.isEmpty()) return@withContext
+        val headers = authHeaders()
+        val payload = buildJsonObject {
+            putJsonArray("uris") { uris.forEach { add(it) } }
+            position?.let { put("position", it) }
+        }
+        webApi(
+            method = "POST",
+            url = "$WEB_API/playlists/$playlistId/tracks",
+            headers = headers,
+            bodyJson = payload.toString(),
+            actionLabel = "adicionar faixas na playlist",
+        )
+    }
+
+    /** Remove uma ou mais faixas de uma playlist. */
+    suspend fun removeTracksFromPlaylist(
+        playlistId: String,
+        trackIds: List<String>,
+    ): Unit = withContext(Dispatchers.IO) {
+        val uris = trackIds.map { it.trim() }.filter { it.isNotEmpty() }
+            .map { if (it.startsWith("spotify:track:")) it else "spotify:track:$it" }
+        if (uris.isEmpty()) return@withContext
+        val headers = authHeaders()
+        val payload = buildJsonObject {
+            putJsonArray("tracks") {
+                uris.forEach { uri ->
+                    add(buildJsonObject { put("uri", uri) })
+                }
+            }
+        }
+        webApi(
+            method = "DELETE",
+            url = "$WEB_API/playlists/$playlistId/tracks",
+            headers = headers,
+            bodyJson = payload.toString(),
+            actionLabel = "remover faixas da playlist",
+        )
+    }
+
+    /** Reordena uma faixa dentro da playlist (0-based). */
+    suspend fun reorderPlaylistTracks(
+        playlistId: String,
+        fromIndex: Int,
+        toIndex: Int,
+        rangeLength: Int = 1,
+    ): Unit = withContext(Dispatchers.IO) {
+        if (fromIndex == toIndex || fromIndex < 0 || toIndex < 0) return@withContext
+        val headers = authHeaders()
+        val insertBefore = if (toIndex > fromIndex) toIndex + rangeLength else toIndex
+        val payload = buildJsonObject {
+            put("range_start", fromIndex)
+            put("insert_before", insertBefore)
+            put("range_length", rangeLength)
+        }
+        webApi(
+            method = "PUT",
+            url = "$WEB_API/playlists/$playlistId/tracks",
+            headers = headers,
+            bodyJson = payload.toString(),
+            actionLabel = "reordenar faixas da playlist",
+        )
+    }
+
+    /** Adiciona ou remove uma faixa das Músicas Curtidas (Liked Songs). */
+    suspend fun setTrackLiked(trackId: String, liked: Boolean): Unit = withContext(Dispatchers.IO) {
+        val cleanId = trackId.substringAfterLast(":").trim()
+        require(cleanId.isNotEmpty()) { "ID da faixa inválido." }
+        val headers = authHeaders()
+        val payload = buildJsonObject {
+            putJsonArray("ids") { add(cleanId) }
+        }
+        webApi(
+            method = if (liked) "PUT" else "DELETE",
+            url = "$WEB_API/me/tracks",
+            headers = headers,
+            bodyJson = payload.toString(),
+            actionLabel = if (liked) "curtir música" else "descurtir música",
+        )
+    }
+
+    /** Verifica quais faixas já estão salvas em Músicas Curtidas. */
+    suspend fun areTracksLiked(trackIds: List<String>): Map<String, Boolean> = withContext(Dispatchers.IO) {
+        val cleanIds = trackIds.map { it.substringAfterLast(":").trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleanIds.isEmpty()) return@withContext emptyMap()
+        val headers = authHeaders()
+        val result = mutableMapOf<String, Boolean>()
+        cleanIds.chunked(50).forEach { chunk ->
+            val url = "$WEB_API/me/tracks/contains?ids=${chunk.joinToString(",")}"
+            val request = Request.Builder()
+                .url(url)
+                .get()
+                .apply { headers.forEach { (k, v) -> header(k, v) } }
+                .build()
+            val text = Http.client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("Spotify falhou ao checar Músicas Curtidas (${response.code}).")
+                }
+                body
+            }
+            val arr = json.parseToJsonElement(text).jsonArray
+            chunk.forEachIndexed { idx, id ->
+                result[id] = arr.getOrNull(idx)?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() == true
+            }
+        }
+        result
+    }
+
+    private fun webApi(
+        method: String,
+        url: String,
+        headers: Map<String, String>,
+        bodyJson: String?,
+        actionLabel: String,
+    ): JsonObject {
+        val body = bodyJson?.toRequestBody(mediaType)
+        val request = Request.Builder()
+            .url(url)
+            .apply {
+                headers.forEach { (k, v) -> header(k, v) }
+                when (method.uppercase()) {
+                    "GET" -> get()
+                    "POST" -> post(body ?: "".toRequestBody(mediaType))
+                    "PUT" -> put(body ?: "".toRequestBody(mediaType))
+                    "DELETE" -> if (body != null) delete(body) else delete()
+                    else -> method(method, body)
+                }
+            }
+            .build()
+        val text = Http.client.newCall(request).execute().use { response ->
+            val payload = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val hint = when (response.code) {
+                    401 -> "Faça login novamente no Spotify (sessão expirou)."
+                    403 -> "Sem permissão para $actionLabel ou o Spotify alterou este endpoint."
+                    404 -> "Item não encontrado no Spotify."
+                    429 -> "Muitas requisições ao Spotify. Aguarde alguns segundos."
+                    else -> "Erro do Spotify (${response.code}) ao $actionLabel."
+                }
+                throw IllegalStateException(hint)
+            }
+            payload
+        }
+        return if (text.isBlank()) buildJsonObject {} else runCatching {
+            json.parseToJsonElement(text).jsonObject
+        }.getOrDefault(buildJsonObject {})
     }
 }
 

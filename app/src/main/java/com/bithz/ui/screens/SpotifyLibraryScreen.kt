@@ -25,6 +25,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,6 +80,13 @@ fun SpotifyLibraryScreen(
     var playlists by remember { mutableStateOf(SpotifyLibrary.cachedPlaylists().orEmpty()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var newName by remember { mutableStateOf("") }
+    var newDescription by remember { mutableStateOf("") }
+    var newPublic by remember { mutableStateOf(false) }
+    var creating by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     LaunchedEffect(cookie) {
         if (cookie.isBlank()) {
@@ -127,7 +142,16 @@ fun SpotifyLibraryScreen(
                         style = MaterialTheme.typography.displayLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f),
                     )
+                    if (cookie.isNotBlank()) {
+                        OutlinedButton(
+                            onClick = { showCreatePlaylist = true },
+                            shape = CircleShape,
+                        ) {
+                            Text("Nova")
+                        }
+                    }
                 }
             }
 
@@ -232,6 +256,80 @@ fun SpotifyLibraryScreen(
                 }
             }
         }
+    }
+
+    if (showCreatePlaylist) {
+        AlertDialog(
+            onDismissRequest = { if (!creating) showCreatePlaylist = false },
+            title = { Text("Nova playlist no Spotify") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = newName,
+                        onValueChange = { newName = it },
+                        label = { Text("Nome da playlist") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = newDescription,
+                        onValueChange = { newDescription = it },
+                        label = { Text("Descrição (opcional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Playlist pública")
+                        Switch(checked = newPublic, onCheckedChange = { newPublic = it })
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !creating && newName.isNotBlank(),
+                    onClick = {
+                        creating = true
+                        scope.launch {
+                            runCatching {
+                                SpotifyLibrary.createPlaylist(
+                                    name = newName,
+                                    description = newDescription,
+                                    isPublic = newPublic,
+                                )
+                            }.onSuccess {
+                                Toast.makeText(context, "Playlist criada no Spotify", Toast.LENGTH_SHORT).show()
+                                newName = ""
+                                newDescription = ""
+                                newPublic = false
+                                showCreatePlaylist = false
+                                runCatching { SpotifyLibrary.playlists(forceRefresh = true) }
+                                    .onSuccess { playlists = it }
+                            }.onFailure { err ->
+                                Toast.makeText(
+                                    context,
+                                    err.message ?: "Não foi possível criar a playlist.",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                            creating = false
+                        }
+                    },
+                ) {
+                    Text(if (creating) "Criando..." else "Criar")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !creating,
+                    onClick = { showCreatePlaylist = false },
+                ) {
+                    Text("Cancelar")
+                }
+            },
+        )
     }
 }
 

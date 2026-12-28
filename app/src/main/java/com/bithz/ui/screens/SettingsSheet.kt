@@ -378,6 +378,11 @@ fun SettingsScreen(
     var importStatus by remember { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
     var confirmClearSongCache by remember { mutableStateOf(false) }
+    var cacheUsedBytes by remember { mutableStateOf(0L) }
+    val cacheChanges by AudioCache.contentsChanged.collectAsStateWithLifecycle()
+    LaunchedEffect(cacheChanges) {
+        cacheUsedBytes = AudioCache.usageBytes()
+    }
     var confirmDeleteAutomixModel by remember { mutableStateOf(false) }
     var showPerformanceWarning by remember { mutableStateOf(false) }
     var showPerformanceConfirmation by remember { mutableStateOf(false) }
@@ -1907,6 +1912,63 @@ fun SettingsScreen(
                     },
                     onClick = { AppSettings.setShowCacheFolder(!showCacheFolder) },
                 )
+            }
+            val usedMb = (cacheUsedBytes / (1024 * 1024)).toInt()
+            val usedLabel = formatCacheSize(usedMb)
+            val usageRatio = if (cacheUnlimited || cacheLimitBytes <= 0L) 0f
+                else (cacheUsedBytes.toFloat() / cacheLimitBytes.toFloat()).coerceIn(0f, 1f)
+            row("Uso do cache", "cache", "disco", "offline", "armazenamento") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Uso do cache offline",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.W600,
+                        )
+                        Text(
+                            text = if (cacheUnlimited) "$usedLabel · Ilimitado" else "$usedLabel / $cacheLimitLabel",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.W600,
+                        )
+                    }
+                    if (!cacheUnlimited) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { usageRatio },
+                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = {
+                                AudioCache.trimToLimitNow {
+                                    Toast.makeText(context, "Cache otimizado (faixas antigas removidas)", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Limpar antigas", maxLines = 1)
+                        }
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { confirmClearSongCache = true },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Limpar tudo", maxLines = 1)
+                        }
+                    }
+                }
             }
             val songCacheLimitTitle = stringResource(R.string.song_cache_limit)
             row(songCacheLimitTitle, "cache", "space", "unlimited") {

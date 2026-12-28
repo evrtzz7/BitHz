@@ -88,14 +88,19 @@ import kotlin.math.sin
  * and the detail after it.
  */
 @Composable
-fun YearSlideContent(slide: YearSlide, year: ReplayYear, palette: MeshPalette) {
+fun YearSlideContent(
+    slide: YearSlide,
+    year: ReplayYear,
+    palette: MeshPalette,
+    chromeHeight: Dp = CHROME_HEIGHT,
+) {
     val accent = remember(palette) { accentOf(palette) }
     val confetti = remember(palette) { confettiOf(palette) }
     Column(
         Modifier
             .fillMaxSize()
             .padding(horizontal = 22.dp)
-            .padding(top = CHROME_HEIGHT + 16.dp, bottom = 72.dp),
+            .padding(top = chromeHeight + 16.dp, bottom = 72.dp),
     ) {
         when (slide) {
             YearSlide.OPENER -> Opener(year, accent, confetti)
